@@ -6,16 +6,28 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - name: Check secrets are set (length only)
+        continue-on-error: true
         env:
           HACK1_KEY: ${{ secrets.HACK1_KEY }}
           BODS_KEY: ${{ secrets.BODS_KEY }}
           NH_KEY: ${{ secrets.NH_KEY }}
           OCM_KEY: ${{ secrets.OCM_KEY }}
+          V_HACK1: ${{ vars.HACK1_KEY }}
+          V_BODS: ${{ vars.BODS_KEY }}
+          V_NH: ${{ vars.NH_KEY }}
         run: |
-          for v in HACK1_KEY BODS_KEY NH_KEY OCM_KEY; do echo "$v length: ${#!v}" ; done
+          echo "secret HACK1_KEY length: ${#HACK1_KEY}"
+          echo "secret BODS_KEY length: ${#BODS_KEY}"
+          echo "secret NH_KEY length: ${#NH_KEY}"
+          echo "secret OCM_KEY length: ${#OCM_KEY}"
+          echo "variable HACK1_KEY length: ${#V_HACK1}"
+          echo "variable BODS_KEY length: ${#V_BODS}"
+          echo "variable NH_KEY length: ${#V_NH}"
       - name: Data Exchange (port 61002)
+        continue-on-error: true
         env:
           HACK1_KEY: ${{ secrets.HACK1_KEY }}
         run: |
@@ -24,12 +36,14 @@ jobs:
           head -c 120 /tmp/dx.json 2>/dev/null | sed 's/[0-9a-f]\{8\}-[0-9a-f-]\{27\}/<id>/g'; echo
           echo "insecure TLS (diagnostic only): $(curl -sk -o /dev/null -w '%{http_code}' --max-time 60 -H "x-api-key: $HACK1_KEY" "$U" || echo FAILED)"
       - name: Bus Open Data (MK bounding box)
+        continue-on-error: true
         env:
           BODS_KEY: ${{ secrets.BODS_KEY }}
         run: |
           echo "BODS: $(curl -s -o /tmp/b.xml -w '%{http_code} bytes=%{size_download}' --max-time 60 "https://data.bus-data.dft.gov.uk/api/v1/datafeed/?boundingBox=-0.86,51.98,-0.64,52.12&api_key=$BODS_KEY" || echo FAILED)"
           echo "vehicles in MK box: $(grep -o '<VehicleActivity>' /tmp/b.xml | wc -l)"
       - name: National Highways (guessing endpoints, codes only)
+        continue-on-error: true
         env:
           NH_KEY: ${{ secrets.NH_KEY }}
         run: |
