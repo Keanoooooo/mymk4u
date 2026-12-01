@@ -11,9 +11,9 @@ jobs:
       - name: Check secrets are set (length only)
         continue-on-error: true
         env:
-          HACK1_KEY: ${{ secrets.HACK1_KEY }}
-          BODS_KEY: ${{ secrets.BODS_KEY }}
-          NH_KEY: ${{ secrets.NH_KEY }}
+          HACK1_KEY: ${{ secrets.DATA_EXCHANGE_KEY }}
+          BODS_KEY: ${{ secrets.BUS_KEY }}
+          NH_KEY: ${{ secrets.NATIONAL_HIGHWAYS_KEY }}
           OCM_KEY: ${{ secrets.OCM_KEY }}
           V_HACK1: ${{ vars.HACK1_KEY }}
           V_BODS: ${{ vars.BODS_KEY }}
@@ -29,7 +29,7 @@ jobs:
       - name: Data Exchange (port 61002)
         continue-on-error: true
         env:
-          HACK1_KEY: ${{ secrets.HACK1_KEY }}
+          HACK1_KEY: ${{ secrets.DATA_EXCHANGE_KEY }}
         run: |
           U='https://dxt.smccldx.co.uk:61002/apiservice_dataexchange/sensors/feeds/fd431be3-5a9a-46ec-a1fd-fea8b40f134e/datastream/1/datapoints?version=1&limit=1'
           echo "normal TLS: $(curl -s -o /tmp/dx.json -w '%{http_code} bytes=%{size_download} time=%{time_total}s' --max-time 60 -H "x-api-key: $HACK1_KEY" "$U" || echo FAILED)"
@@ -38,14 +38,14 @@ jobs:
       - name: Bus Open Data (MK bounding box)
         continue-on-error: true
         env:
-          BODS_KEY: ${{ secrets.BODS_KEY }}
+          BODS_KEY: ${{ secrets.BUS_KEY }}
         run: |
           echo "BODS: $(curl -s -o /tmp/b.xml -w '%{http_code} bytes=%{size_download}' --max-time 60 "https://data.bus-data.dft.gov.uk/api/v1/datafeed/?boundingBox=-0.86,51.98,-0.64,52.12&api_key=$BODS_KEY" || echo FAILED)"
           echo "vehicles in MK box: $(grep -o '<VehicleActivity>' /tmp/b.xml | wc -l)"
       - name: National Highways (guessing endpoints, codes only)
         continue-on-error: true
         env:
-          NH_KEY: ${{ secrets.NH_KEY }}
+          NH_KEY: ${{ secrets.NATIONAL_HIGHWAYS_KEY }}
         run: |
           for p in roads/v2.0/unplanned-events roads/v2.0/closures roads/v2/unplanned-events; do
             echo "$p: $(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H "Ocp-Apim-Subscription-Key: $NH_KEY" "https://api.data.nationalhighways.co.uk/$p" || echo FAILED)"
