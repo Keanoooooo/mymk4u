@@ -152,6 +152,39 @@ for s in sorted(mk):
     stop_out.append({'id': s, 'name': name, 'lat': la, 'lon': lo,
                      'lines': sorted(stop_lines[s], key=lambda x: (len(x), x)),
                      'towards': [h for h, _ in stop_towards[s].most_common(2)]})
+# ---- coverage check: operators running in MK on one date but missing on another ----
+by_date_ops = {}
+for k in dkeys:
+    with open(os.path.join(bus, f'trips-{k}.json')) as f:
+        by_date_ops[k] = Counter(t['op'] for t in json.load(f)['trips'])
+all_ops = set().union(*[set(c) for c in by_date_ops.values()])
+gaps = []
+cal = {r['service_id']: r for r in rows(zf, 'calendar.txt')}
+exc = defaultdict(list)
+for r in rows(zf, 'calendar_dates.txt'):
+    if r['date'] in dkeys:
+        exc[r['service_id']].append((r['date'], r['exception_type']))
+op_routes = defaultdict(set)
+for rid, (_, op_name, _) in routes.items():
+    op_routes[op_name].add(rid)
+for op in sorted(all_ops):
+    counts = {k: by_date_ops[k].get(op, 0) for k in dkeys}
+    if min(counts.values()) == 0 and max(counts.values()) > 0:
+        missing = [k for k, v in counts.items() if v == 0]
+        svc = set()
+        for r in rows(zf, 'trips.txt'):
+            if r['route_id'] in op_routes[op]:
+                svc.add(r['service_id'])
+        ranges = Counter((cal[x]['start_date'], cal[x]['end_date']) for x in svc if x in cal)
+        removed = sum(1 for x in svc for d, t in exc.get(x, []) if d in missing and t == '2')
+        reason = ('timetable in the feed only starts after ' + ', '.join(missing)) if all(st > max(missing) for st, _ in ranges) else \
+                 (f'{removed} services removed on {", ".join(missing)} by calendar exceptions' if removed else 'no services marked to run on ' + ', '.join(missing))
+        gaps.append({'operator': op, 'trips': counts, 'reason': reason,
+                     'calendarRanges': [f'{a}-{b}' for (a, b), _ in ranges.most_common(5)]})
+        log('GAP', op, counts, reason, ranges.most_common(3))
+with open(os.path.join(bus, 'coverage.json'), 'w') as f:
+    json.dump({'dates': dkeys, 'operators': {k: dict(v) for k, v in by_date_ops.items()}, 'gaps': gaps}, f, indent=1)
+
 now = datetime.now(TZ).isoformat()
 with open(os.path.join(bus, 'stops.json'), 'w') as f:
     json.dump({'ok': True, 'fetchedAt': now, 'source': 'Bus Open Data Service timetables (GTFS, South East)', 'stops': stop_out}, f, separators=(',', ':'))
