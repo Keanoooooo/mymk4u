@@ -103,11 +103,30 @@ html.contrast .link-btn { color: var(--ink); }
 .tile.paused { opacity: .85; border-style: dashed; }
 .tile.paused .tile-main { font-size: 1.1rem; }
 .tile.loading .tile-main { color: var(--muted); }
-.tile.hidden-tile { opacity: .45; }
-.edit-row { display: none; gap: .4rem; padding: 0 .75rem .75rem; flex-wrap: wrap; }
-.editing .edit-row { display: flex; }
-.editing .tile-open { pointer-events: none; }
-.edit-row button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--brand-soft); font-weight: 700; padding: 0 .8rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grip, .hide-btn { display: none; }
+/* edit mode: compact tiles you can drag */
+.tiles.editing { grid-template-columns: 1fr; max-width: 640px; }
+.editing .tile { min-height: 0; flex-direction: row; align-items: center; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  animation: wiggle .5s ease-in-out infinite alternate; }
+.editing .tile:nth-child(2n) { animation-delay: .25s; }
+@keyframes wiggle { from { transform: rotate(-.4deg); } to { transform: rotate(.4deg); } }
+@media (prefers-reduced-motion: reduce) { .editing .tile { animation: none; } }
+.editing .tile-open { pointer-events: none; padding: .7rem .9rem; }
+.editing .tile-main, .editing .tile-sub, .editing .tile-foot { display: none; }
+.editing .tile-title { font-size: 1.1rem; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.editing .tile-icon { font-size: 1.8rem; width: 2.4rem; }
+.editing .grip { display: block; order: -1; padding-left: 1rem; font-size: 1.5rem; color: var(--muted); }
+.editing .hide-btn { display: block; margin-right: .75rem; min-height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); padding: 0 .9rem; font-weight: 700; color: var(--bad); }
+.tile.dragging { position: fixed; z-index: 100; animation: none; box-shadow: 0 12px 30px rgba(0,0,0,.25); cursor: grabbing; transform: scale(1.03); pointer-events: none; }
+.tile.placeholder { border: 2px dashed var(--brand); background: var(--brand-soft); box-shadow: none; animation: none; }
+.tile.lifted { outline: 3px solid var(--focus); transform: scale(1.02); animation: none; }
+.tiles .empty { list-style: none; color: var(--muted); padding: 1rem 0; }
+.tray { max-width: 640px; margin-top: 1rem; }
+.tray-list { list-style: none; margin: 0; padding: 0; }
+.tray-list li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+.tray-list li:last-child { border-bottom: 0; }
+.tray-list .primary { margin-left: auto; min-height: 44px; }
 .meta { color: var(--muted); margin: -.25rem 0 .25rem; }
 .footnote { color: var(--muted); font-size: .9rem; margin-top: 1.25rem; }
 
@@ -125,8 +144,15 @@ html.contrast .link-btn { color: var(--ink); }
 .facts div { background: var(--bg); border-radius: 12px; padding: .6rem .75rem; }
 .facts dt { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .facts dd { margin: .1rem 0 0; font-size: 1.15rem; font-weight: 700; }
-.hours { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .4rem; scroll-snap-type: x mandatory; }
-.hour { flex: 0 0 5.2rem; text-align: center; background: var(--bg); border-radius: 12px; padding: .5rem .25rem; scroll-snap-align: start; }
+.hours-wrap { position: relative; }
+.hours { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .5rem; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.hour { flex: 0 0 4.6rem; text-align: center; background: var(--bg); border-radius: 14px; padding: .55rem .25rem; scroll-snap-align: start; display: flex; flex-direction: column; gap: .1rem; }
+.hour.now { background: var(--brand-soft); outline: 2px solid var(--brand); outline-offset: -2px; }
+.hour .rainp { color: #1a5fb4; font-weight: 600; }
+html.contrast .hour .rainp { color: var(--ink); }
+.scroll-btn { position: absolute; top: 50%; transform: translateY(-60%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); font-size: 1.5rem; line-height: 1; z-index: 2; display: none; }
+.scroll-btn.left { left: -10px; } .scroll-btn.right { right: -10px; }
+@media (hover: hover) and (pointer: fine) { .scroll-btn:not([hidden]) { display: block; } }
 .hour .i { font-size: 1.7rem; }
 .hour b { display: block; font-size: 1.1rem; }
 .hour small { color: var(--muted); display: block; }

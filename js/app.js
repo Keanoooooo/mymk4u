@@ -66,29 +66,33 @@ let alerted = false;
 function alertOnce(msg) { if (!alerted) { alerted = true; const b = $('#banner'); b.textContent = msg; b.hidden = false; } }
 
 // ---------- home tiles ----------
-function tileHtml(s, i) {
-  const hiddenTile = state.hidden.includes(s.id);
-  return `<li class="tile loading${hiddenTile ? ' hidden-tile' : ''}" data-id="${s.id}" ${hiddenTile && !state.editing ? 'hidden' : ''}>
-    <button class="tile-open" aria-label="${esc(s.title)}: open details">
+function tileHtml(s) {
+  return `<li class="tile loading" data-id="${s.id}" ${state.editing ? `tabindex="0" aria-roledescription="movable section" aria-label="${esc(s.title)}. Drag to move, or press Space then the arrow keys."` : ''}>
+    <button class="tile-open" aria-label="${esc(s.title)}: open details" ${state.editing ? 'tabindex="-1"' : ''}>
       <span class="tile-icon" aria-hidden="true">${s.icon}</span>
       <span class="tile-text"><span class="tile-title">${esc(s.title)}</span><span class="tile-main">Loading…</span><span class="tile-sub"></span></span>
     </button>
     <div class="tile-foot"><span class="fresh"></span><button class="speak" aria-label="Read ${esc(s.title)} aloud"><span aria-hidden="true">🔊</span></button></div>
-    <div class="edit-row">
-      <button data-move="-1" aria-label="Move ${esc(s.title)} up" ${i === 0 ? 'disabled' : ''}>↑ Up</button>
-      <button data-move="1" aria-label="Move ${esc(s.title)} down" ${i === state.order.length - 1 ? 'disabled' : ''}>↓ Down</button>
-      <button data-toggle aria-pressed="${!hiddenTile}">${hiddenTile ? 'Show' : 'Hide'}</button>
-    </div>
+    <span class="grip" aria-hidden="true">⠿</span>
+    <button class="hide-btn" data-hide aria-label="Hide ${esc(s.title)}">✕ Hide</button>
   </li>`;
 }
 
 function renderTiles() {
   const ul = $('#tiles');
   ul.classList.toggle('editing', state.editing);
-  ul.innerHTML = state.order.map((id, i) => tileHtml(byId[id], i)).join('');
-  state.order.forEach(id => fillTile(id));
+  const visible = state.order.filter(id => !state.hidden.includes(id));
+  ul.innerHTML = visible.map(id => tileHtml(byId[id])).join('') ||
+    `<li class="empty">All sections are hidden. ${state.editing ? 'Add them back below.' : 'Tap "Edit my screen" to add them back.'}</li>`;
+  visible.forEach(id => fillTile(id));
+  // tray of hidden sections (edit mode only)
+  const tray = $('#hiddenTray');
+  tray.hidden = !state.editing;
+  const hid = state.order.filter(id => state.hidden.includes(id));
+  $('#hiddenList').innerHTML = hid.map(id => `<li><span aria-hidden="true">${byId[id].icon}</span> ${esc(byId[id].title)}
+    <button class="primary" data-show="${id}" aria-label="Show ${esc(byId[id].title)} on my screen">+ Show</button></li>`).join('')
+    || '<li class="hint">Nothing hidden. Tap "✕ Hide" on a section to remove it from your screen.</li>';
 }
-
 function fillTile(id) {
   const s = byId[id];
   const li = document.querySelector(`.tile[data-id="${id}"]`);
@@ -127,26 +131,114 @@ function fillTile(id) {
   li.dataset.speech = g.speech;
 }
 
+
+function announce(msg) { $('#editLive').textContent = msg; }
+function saveOrderFromDom() {
+  const shown = [...document.querySelectorAll('#tiles .tile')].map(li => li.dataset.id);
+  state.order = [...shown, ...state.order.filter(id => !shown.includes(id))];
+  store.set('order', state.order);
+}
+
 $('#tiles').addEventListener('click', e => {
   const li = e.target.closest('.tile'); if (!li) return;
   const id = li.dataset.id;
+  if (e.target.closest('[data-hide]')) {
+    state.hidden = [...state.hidden, id]; store.set('hidden', state.hidden);
+    renderTiles(); announce(`${byId[id].title} hidden. You can add it back from Hidden sections.`);
+    (document.querySelector('#tiles .tile') || $('#editBtn')).focus();
+    return;
+  }
+  if (state.editing) return;
   if (e.target.closest('.speak')) return speak(li.dataset.speech || byId[id].title, e.target.closest('.speak'));
-  const mv = e.target.closest('[data-move]');
-  if (mv) {
-    const i = state.order.indexOf(id), j = i + Number(mv.dataset.move);
-    if (j < 0 || j >= state.order.length) return;
-    [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
-    store.set('order', state.order); renderTiles();
-    document.querySelector(`.tile[data-id="${id}"] [data-move="${mv.dataset.move}"]`)?.focus();
+  if (e.target.closest('.tile-open')) location.hash = '#/' + id;
+});
+$('#hiddenList').addEventListener('click', e => {
+  const b = e.target.closest('[data-show]'); if (!b) return;
+  state.hidden = state.hidden.filter(x => x !== b.dataset.show); store.set('hidden', state.hidden);
+  renderTiles(); announce(`${byId[b.dataset.show].title} is back on your screen.`);
+  document.querySelector(`.tile[data-id="${b.dataset.show}"]`)?.focus();
+});
+
+// ---- drag to reorder (mouse, touch and pen) ----
+let drag = null;
+$('#tiles').addEventListener('pointerdown', e => {
+  if (!state.editing || e.button > 0 || e.target.closest('[data-hide]')) return;
+  const li = e.target.closest('.tile'); if (!li) return;
+  drag = { li, id: li.dataset.id, x0: e.clientX, y0: e.clientY, started: false, pointerId: e.pointerId };
+  li.setPointerCapture(e.pointerId);
+});
+$('#tiles').addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const { li } = drag;
+  if (!drag.started) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    const r = li.getBoundingClientRect();
+    drag.started = true; drag.dx = drag.x0 - r.left; drag.dy = drag.y0 - r.top;
+    drag.ph = document.createElement('li');
+    drag.ph.className = 'tile placeholder'; drag.ph.style.height = r.height + 'px';
+    li.after(drag.ph);
+    Object.assign(li.style, { width: r.width + 'px', height: r.height + 'px' });
+    li.classList.add('dragging');
+  }
+  e.preventDefault();
+  li.style.left = (e.clientX - drag.dx) + 'px';
+  li.style.top = (e.clientY - drag.dy) + 'px';
+  // where would it drop? nearest other tile by centre
+  const others = [...document.querySelectorAll('#tiles .tile:not(.dragging):not(.placeholder)')];
+  let best = null, bestD = Infinity;
+  for (const o of others) {
+    const r = o.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+    if (d < bestD) { bestD = d; best = { o, cx, cy, r }; }
+  }
+  if (best) {
+    const sameRow = e.clientY > best.r.top && e.clientY < best.r.bottom;
+    const after = sameRow ? e.clientX > best.cx && best.r.width < window.innerWidth * 0.8 ? true : e.clientY > best.cy : e.clientY > best.cy;
+    if (after && best.o.nextElementSibling !== drag.ph) best.o.after(drag.ph);
+    else if (!after && best.o.previousElementSibling !== drag.ph) best.o.before(drag.ph);
+  }
+  // scroll when dragging near the top or bottom of the screen
+  const edge = 70;
+  if (e.clientY < edge) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
+});
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+  const { li, ph, started, id } = drag;
+  drag = null;
+  if (!started) return;
+  ph.replaceWith(li);
+  li.classList.remove('dragging'); li.removeAttribute('style');
+  saveOrderFromDom();
+  announce(`${byId[id].title} moved to position ${state.order.indexOf(id) + 1}.`);
+}
+$('#tiles').addEventListener('pointerup', endDrag);
+$('#tiles').addEventListener('pointercancel', endDrag);
+
+// ---- keyboard reordering: Space to pick up, arrows to move, Space/Enter/Escape to drop ----
+$('#tiles').addEventListener('keydown', e => {
+  if (!state.editing) return;
+  const li = e.target.closest('.tile'); if (!li || e.target !== li) return;
+  const id = li.dataset.id;
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    const on = !li.classList.contains('lifted');
+    document.querySelectorAll('#tiles .lifted').forEach(x => x.classList.remove('lifted'));
+    li.classList.toggle('lifted', on);
+    announce(on ? `${byId[id].title} picked up. Use the arrow keys to move it, then press Space to drop.` : `${byId[id].title} dropped.`);
     return;
   }
-  if (e.target.closest('[data-toggle]')) {
-    state.hidden = state.hidden.includes(id) ? state.hidden.filter(x => x !== id) : [...state.hidden, id];
-    store.set('hidden', state.hidden); renderTiles();
-    document.querySelector(`.tile[data-id="${id}"] [data-toggle]`)?.focus();
-    return;
-  }
-  if (e.target.closest('.tile-open') && !state.editing) location.hash = '#/' + id;
+  if (e.key === 'Escape') { li.classList.remove('lifted'); announce(`${byId[id].title} dropped.`); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); li.querySelector('[data-hide]').click(); return; }
+  if (!li.classList.contains('lifted')) return;
+  const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft', fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+  if (!back && !fwd) return;
+  e.preventDefault();
+  const sib = back ? li.previousElementSibling : li.nextElementSibling;
+  if (!sib || !sib.classList.contains('tile')) return;
+  back ? sib.before(li) : sib.after(li);
+  li.focus();
+  saveOrderFromDom();
+  announce(`${byId[id].title}: position ${state.order.indexOf(id) + 1} of ${document.querySelectorAll('#tiles .tile').length}.`);
 });
 
 $('#editBtn').onclick = () => {
@@ -155,6 +247,7 @@ $('#editBtn').onclick = () => {
   $('#editBtn').setAttribute('aria-pressed', String(state.editing));
   $('#editHelp').hidden = !state.editing;
   renderTiles();
+  announce(state.editing ? 'Editing your screen. Drag sections to move them, or tap Hide.' : 'Your screen is saved.');
 };
 
 // ---------- warning banner ----------

@@ -4,6 +4,10 @@ import { esc, hourOnly, dayName, dayKey, time, freshness, sourceLine } from '../
 const ICONS = { '01d': '☀️', '01n': '🌙', '02d': '⛅', '02n': '☁️', '03d': '☁️', '03n': '☁️', '04d': '☁️', '04n': '☁️',
   '09d': '🌦️', '09n': '🌧️', '10d': '🌦️', '10n': '🌧️', '11d': '⛈️', '11n': '⛈️', '13d': '❄️', '13n': '❄️', '50d': '🌫️', '50n': '🌫️' };
 const icon = w => ICONS[w?.icon] || '🌤️';
+// WMO weather codes (Open-Meteo hourly forecast)
+const wmo = (c, day) => c === 0 ? [day ? '☀️' : '🌙', 'Clear'] : c <= 2 ? [day ? '⛅' : '☁️', 'Partly cloudy'] : c === 3 ? ['☁️', 'Cloudy']
+  : c <= 48 ? ['🌫️', 'Fog'] : c <= 57 ? ['🌦️', 'Drizzle'] : c <= 67 ? ['🌧️', 'Rain'] : c <= 77 ? ['❄️', 'Snow']
+  : c <= 82 ? ['🌦️', 'Showers'] : c <= 86 ? ['🌨️', 'Snow showers'] : ['⛈️', 'Thunderstorm'];
 const tidy = s => (s || '').replace(/intensity /i, '').replace(/shower rain/i, 'showers').replace(/overcast clouds/i, 'cloudy').replace(/broken clouds|scattered clouds/i, 'some cloud').replace(/few clouds/i, 'mostly sunny');
 const cap = s => { s = tidy(s); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
 const mph = ms => Math.round((ms || 0) * 2.237);
@@ -21,9 +25,11 @@ const UVW = { low: ['Low', 'good', 'No sun cream needed.'], moderate: ['Moderate
   high: ['High', 'bad', 'Sun cream, a hat and shade between 11am and 3pm.'], 'very high': ['Very high', 'bad', 'Avoid the midday sun; cover up and use strong sun cream.'],
   extreme: ['Extreme', 'bad', 'Stay out of the sun around midday.'] };
 
-function tipFor(cur, list) {
+function tipFor(cur, list, hourly) {
   const next = list.slice(0, 3); // next 9 hours (3-hour steps)
-  const wet = next.find(h => (h.pop ?? 0) >= 0.5 || (h.rain_3h ?? 0) >= 0.5);
+  const nextH = (hourly || []).filter(h => Date.parse(h.time) > Date.now() - 3600e3).slice(0, 9);
+  const wetH = nextH.find(h => (h.pop ?? 0) >= 50 || (h.rain ?? 0) >= 0.3);
+  const wet = wetH ? { dt: Date.parse(wetH.time) / 1000 } : nextH.length ? null : next.find(h => (h.pop ?? 0) >= 0.5 || (h.rain_3h ?? 0) >= 0.5);
   const gust = Math.max(...next.map(h => h.wind?.gust || h.wind?.speed || 0), cur?.wind?.gust || 0, cur?.wind?.speed || 0);
   if (cur && cur.temp <= 1) return 'Near freezing: watch out for ice on paths and redways.';
   if (wet && /rain|drizzle|thunder/i.test(cur?.weather?.main || '')) return 'Raining now and likely to carry on: take a coat or umbrella.';
@@ -62,12 +68,20 @@ export default {
   render(d, ctx, el) {
     const c = d.current.value;
     const list = d.forecast?.value?.list || [];
-    const tip = tipFor(c, list);
+    const tip = tipFor(c, list, d.hourly?.hours);
 
-    // next 24 hours, 3-hour steps
-    const hours = list.slice(0, 8).map(h => `
-      <div class="hour"><small>${esc(hourOnly(h.dt * 1000))}</small><div class="i" aria-hidden="true">${icon(h.weather)}</div>
-      <b>${deg(h.temp)}</b><small>${Math.round((h.pop || 0) * 100)}% rain</small></div>`).join('');
+    // next 24 hours: hourly from Open-Meteo when fresh, otherwise the Data Exchange's 3-hour steps
+    const hourStart = Date.now() - 3600e3;
+    const hourly = d.hourly && (Date.now() - Date.parse(d.hourly.fetchedAt)) < 3 * 3600e3
+      ? d.hourly.hours.filter(h => Date.parse(h.time) > hourStart).slice(0, 25) : null;
+    const hours = hourly
+      ? hourly.map((h, i) => { const [ic, word] = wmo(h.code, h.day); return `
+        <div class="hour${i === 0 ? ' now' : ''}" role="listitem" aria-label="${i === 0 ? 'Now' : esc(hourOnly(h.time))}: ${Math.round(h.temp)} degrees, ${word}, ${h.pop ?? 0}% chance of rain">
+        <small>${i === 0 ? 'Now' : esc(hourOnly(h.time))}</small><div class="i" aria-hidden="true">${ic}</div>
+        <b>${deg(h.temp)}</b><small class="rainp">${h.pop ?? 0}% 💧</small><small>${mph(h.wind)} mph</small></div>`; }).join('')
+      : list.slice(0, 8).map(h => `
+        <div class="hour" role="listitem"><small>${esc(hourOnly(h.dt * 1000))}</small><div class="i" aria-hidden="true">${icon(h.weather)}</div>
+        <b>${deg(h.temp)}</b><small>${Math.round((h.pop || 0) * 100)}% rain</small></div>`).join('');
 
     // next 5 days
     const byDay = new Map();
@@ -103,7 +117,13 @@ export default {
       </div>
       <p class="tip">💡 ${esc(tip)}</p>
 
-      <div class="panel"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Forecast for the next 24 hours, every 3 hours">${hours}</div></div>
+      <div class="panel"><h2>Next 24 hours${hourly ? '' : ' <small>(every 3 hours)</small>'}</h2>
+        <div class="hours-wrap">
+          <button class="scroll-btn left" aria-label="Earlier hours" hidden>‹</button>
+          <div class="hours" role="list" tabindex="0" aria-label="Hour-by-hour forecast. Swipe or use arrow keys to see more.">${hours}</div>
+          <button class="scroll-btn right" aria-label="Later hours">›</button>
+        </div>
+        <p class="hint">Swipe for more hours.${hourly ? ' Hourly forecast from Open-Meteo.' : ''}</p></div>
 
       <div class="panel"><h2>Next 5 days</h2><ul class="days">${days}</ul></div>
 
@@ -137,8 +157,15 @@ export default {
         ${sourceLine('BT Data Exchange: Open Weather - MK (air pollution)', d.air.eventTime)}
       </div></details>` : ''}
 
-      ${sourceLine('BT Data Exchange: Open Weather - MK', d.current.eventTime, 'forecast every 3 hours')}
+      ${sourceLine('BT Data Exchange: Open Weather - MK', d.current.eventTime, hourly ? '5-day forecast from the Data Exchange; hourly forecast from Open-Meteo' : 'forecast every 3 hours')}
     `;
+    const strip = el.querySelector('.hours'), lb = el.querySelector('.scroll-btn.left'), rb = el.querySelector('.scroll-btn.right');
+    const sync = () => { lb.hidden = strip.scrollLeft < 8; rb.hidden = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 8; };
+    lb.onclick = () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: 'smooth' });
+    rb.onclick = () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: 'smooth' });
+    strip.addEventListener('scroll', sync, { passive: true });
+    strip.addEventListener('keydown', e => { if (e.key === 'ArrowRight') rb.click(); if (e.key === 'ArrowLeft') lb.click(); });
+    requestAnimationFrame(sync);
     return `${this.glance(d).speech} ${tip}`;
   },
 };

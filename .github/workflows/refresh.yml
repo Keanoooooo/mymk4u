@@ -4,7 +4,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
-    branches: [app-v1, bus-times]
+    branches: [tiles-forecast]
     paths: ['scripts/**', '.github/workflows/refresh.yml']
 permissions:
   contents: write

@@ -39,8 +39,13 @@
         <h1 id="homeTitle">Your MK today</h1>
         <button id="editBtn" class="link-btn" aria-pressed="false">Edit my screen</button>
       </div>
-      <p id="editHelp" class="hint" hidden>Use the arrows to move sections, or hide ones you don't need. Tap "Done" when finished.</p>
-      <ul id="tiles" class="tiles" aria-live="polite"></ul>
+      <p id="editHelp" class="hint" hidden>Drag a section to move it. Tap "✕ Hide" to remove it from your screen. Tap "Done" when finished.</p>
+      <p id="editLive" class="sr-only" aria-live="assertive"></p>
+      <ul id="tiles" class="tiles"></ul>
+      <section id="hiddenTray" class="panel tray" hidden aria-labelledby="hiddenTitle">
+        <h2 id="hiddenTitle">Hidden sections</h2>
+        <ul id="hiddenList" class="tray-list"></ul>
+      </section>
       <p class="footnote">MyMK4U only shows data that is live or the latest official figure. If a source stops updating, its section hides and tells you why.</p>
     </section>
 

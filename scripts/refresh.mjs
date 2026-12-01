@@ -88,10 +88,28 @@ async function weather() {
     dxLatest(UV, 2, 'dx_uv_forecast.json'),
   ]);
   const v = p => (p.status === 'fulfilled' ? p.value : null);
+  // Hourly forecast: the Data Exchange feed is 3-hourly, so hourly steps come from Open-Meteo (free, no key).
+  let hourly = null;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRE.lat}&longitude=${CENTRE.lon}` +
+      '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,is_day' +
+      '&timezone=GMT&forecast_days=2&wind_speed_unit=ms';
+    const r = await get(u, {}, 30000);
+    if (r.status !== 200) throw new Error(`Open-Meteo HTTP ${r.status}`);
+    const h = JSON.parse(r.text).hourly;
+    hourly = {
+      source: 'Open-Meteo hourly forecast', fetchedAt: now.toISOString(),
+      hours: h.time.map((t, i) => ({
+        time: t + ':00Z', temp: h.temperature_2m[i], feels: h.apparent_temperature[i],
+        pop: h.precipitation_probability[i], rain: h.precipitation[i], code: h.weather_code[i],
+        wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i], day: h.is_day[i] === 1,
+      })),
+    };
+  } catch (e) { log('hourly forecast failed:', e.message); }
   if (!v(cur) && !v(fc)) throw new Error('No weather data: ' + [cur, fc].map(p => p.reason && p.reason.message).join('; '));
   return {
     source: 'BT Data Exchange: Open Weather - MK, UV Index - MK',
-    current: v(cur), forecast: v(fc), air: v(air), uv: v(uv), uvForecast: v(uvf),
+    current: v(cur), forecast: v(fc), air: v(air), uv: v(uv), uvForecast: v(uvf), hourly,
     errors: [cur, fc, air, uv, uvf].filter(p => p.status === 'rejected').map(p => p.reason.message),
   };
 }
