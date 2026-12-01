@@ -1,4 +1,5 @@
 // EV chargers. Data: Open Charge Map (community-maintained register; listed status, not live availability).
+import { t } from '../i18n.js';
 import { esc, miles, fmtMiles, dateMonth, dateLong, freshness, makeMap, sourceLine, directions } from '../util.js';
 
 const maxKw = s => Math.max(0, ...s.connectors.map(c => c.kw || 0));
@@ -13,7 +14,7 @@ function nearby(d, pos, filter) {
 }
 
 export default {
-  id: 'ev', title: 'EV chargers', icon: '🔌', file: 'chargers.json',
+  id: 'ev', get title() { return t('s_ev'); }, icon: '🔌', file: 'chargers.json',
   static: true,
 
   status(d) { return freshness(d, d?.fetchedAt); },
@@ -25,8 +26,8 @@ export default {
     const first = list[0];
     return {
       icon: '🔌',
-      main: `${near.length} charging site${near.length === 1 ? '' : 's'} within 2 miles`,
-      sub: first ? `${rapid} rapid · nearest ${fmtMiles(first.dist)}` : 'None listed nearby',
+      main: t('e_sites', { n: near.length }),
+      sub: first ? t('e_sub', { n: rapid, dist: fmtMiles(first.dist) }) : t('e_none'),
       speech: `${near.length} charging sites within 2 miles, ${rapid} of them rapid. ${first ? `The nearest is ${first.name}, ${fmtMiles(first.dist)} away.` : ''}`,
     };
   },

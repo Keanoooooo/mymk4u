@@ -1,4 +1,5 @@
 // Closures and roadworks on major roads around MK. Data: National Highways Road and Lane Closures.
+import { t, lang } from '../i18n.js';
 import { esc, miles, fmtMiles, dateLong, time, relDay, freshness, makeMap, sourceLine } from '../util.js';
 
 const when = i => {
@@ -23,7 +24,7 @@ function sorted(d) {
 }
 
 export default {
-  id: 'traffic', title: 'Traffic', icon: '🚧', file: 'traffic.json',
+  id: 'traffic', get title() { return t('s_traffic'); }, icon: '🚧', file: 'traffic.json',
 
   status(d) { return freshness(d, d?.sourceTime); },
 
@@ -31,14 +32,21 @@ export default {
     const items = sorted(d);
     const now = items.filter(i => state(i)[0] === 'Happening now');
     const soon = items.filter(i => state(i)[0] === 'Starts soon');
-    if (!items.length) return { icon: '✅', main: 'Major roads clear', sub: 'No closures on the M1, A5 or A421 near MK', speech: 'No closures are listed on the major roads around Milton Keynes.' };
+    if (!items.length) return { icon: '✅', main: t('t_clear'), sub: t('t_clearSub'), speech: 'No closures are listed on the major roads around Milton Keynes.' };
     const top = now[0] || soon[0] || items[0];
     return {
       icon: now.length ? '🚧' : '🗓️',
-      main: now.length ? `${now.length} closure${now.length === 1 ? '' : 's'} now` : `${items.length} planned closure${items.length === 1 ? '' : 's'}`,
-      sub: `${top.road || 'Road'} ${top.where && /southbound|northbound|eastbound|westbound/i.test(top.where) ? top.where.match(/(south|north|east|west)bound/i)[0] : ''}, ${when(top)}`.replace(/\s+,/, ','),
+      main: now.length ? t('t_now', { n: now.length }) : t('t_planned', { n: items.length }),
+      sub: lang() !== 'en' ? (top.road || '') : `${top.road || 'Road'} ${top.where && /southbound|northbound|eastbound|westbound/i.test(top.where) ? top.where.match(/(south|north|east|west)bound/i)[0] : ''}, ${when(top)}`.replace(/\s+,/, ','),
       speech: `${now.length} closures happening now and ${items.length - now.length} planned on major roads around Milton Keynes. ${summary(top)}.`,
     };
+  },
+
+  today(d) {
+    const now = sorted(d).filter(i => state(i)[0] === 'Happening now');
+    if (!now.length) return [{ level: 'good', text: t('t_clear') }];
+    const roads = [...new Set(now.map(i => i.road).filter(Boolean))].slice(0, 3).join(', ');
+    return [{ level: now.length >= 3 ? 'bad' : 'warn', text: `${t('t_todayNow', { n: now.length })}${roads ? ` (${roads})` : ''}` }];
   },
 
   banner(d) {

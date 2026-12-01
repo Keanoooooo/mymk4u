@@ -340,10 +340,12 @@ async function carParks() {
 }
 
 // ---------- Bikes & scooters: Lime (BT Data Exchange) + Santander Cycles MK (nextbike) ----------
-const LIME = '9bb8f67e-7060-476e-8341-89f3b7109223'; // Lime Scooters - MK: stream 1 = vehicles (GBFS free_bike_status)
+const LIME = '9bb8f67e-7060-476e-8341-89f3b7109223';
+const LIME_BIKE_TYPE = '3'; // Lime Scooters - MK: stream 1 = vehicles (GBFS free_bike_status)
 const inBox = v => v.lon >= BBOX[0] && v.lon <= BBOX[2] && v.lat >= BBOX[1] && v.lat <= BBOX[3];
 async function bikes() {
   const s = await dxLatest(LIME, 1, 'dx_lime.json');
+  dxLatest(LIME, 5, 'dx_lime_status.json').catch(() => null); // sample kept for the team (vehicle type breakdown)
   let v = s.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { /* leave */ } }
   const arr = Array.isArray(v) ? v : (v?.data?.bikes || v?.bikes || v?.data?.vehicles || v?.vehicles || []);
@@ -351,13 +353,14 @@ async function bikes() {
   const kinds = {};
   const vehicles = arr.map(b => {
     const kind = String(b.vehicle_type_id ?? b.vehicle_type ?? b.type ?? '');
+    // Lime MK feed: type "3" = e-bike, "2" = e-scooter (checked against Lime's status statistics stream)
     kinds[kind] = (kinds[kind] || 0) + 1;
-    const range = Number(b.current_range_meters);
+    const range = Number(b.current_range_meters ?? b.range_m);
     return {
       lat: +Number(b.lat).toFixed(5), lon: +Number(b.lon).toFixed(5),
-      kind: /bike/i.test(kind) ? 'bike' : 'scooter',
+      kind: /bike/i.test(kind) || kind === LIME_BIKE_TYPE ? 'bike' : 'scooter',
       miles: Number.isFinite(range) ? Math.round(range / 1609) : null,
-      usable: !(b.is_disabled === true || b.is_disabled === 1 || b.is_reserved === true || b.is_reserved === 1),
+      usable: ![b.is_disabled, b.is_reserved, b.disabled, b.reserved].some(x => x === true || x === 1),
     };
   }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon) && inBox(x) && x.usable)
     .map(({ usable, ...x }) => x);

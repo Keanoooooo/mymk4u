@@ -1,4 +1,5 @@
 // Car park finder. Data: OpenStreetMap (locations, size, fees, hours). Live free spaces are not published for MK.
+import { t } from '../i18n.js';
 import { esc, miles, fmtMiles, dateLong, freshness, makeMap, sourceLine, directions } from '../util.js';
 
 const label = p => p.name || (p.type === 'multi-storey' ? 'Multi-storey car park' : 'Car park');
@@ -10,7 +11,7 @@ function nearby(d, pos) {
 }
 
 export default {
-  id: 'parking', title: 'Parking', icon: '🅿️', file: 'carparks.json',
+  id: 'parking', get title() { return t('s_parking'); }, icon: '🅿️', file: 'carparks.json',
   static: true,
 
   status(d) { return freshness(d, d?.fetchedAt); },
@@ -19,11 +20,11 @@ export default {
     const list = nearby(d, ctx.pos);
     const named = list.find(p => p.name) || list[0];
     const within = list.filter(p => p.dist <= 1).length;
-    if (!named) return { icon: '🅿️', main: 'No car parks listed', sub: '', speech: 'No car parks are listed near you.' };
+    if (!named) return { icon: '🅿️', main: t('p_none'), sub: '', speech: 'No car parks are listed near you.' };
     return {
       icon: '🅿️',
       main: `${label(named)}`,
-      sub: `Nearest car park, ${fmtMiles(named.dist)} · ${within} within a mile`,
+      sub: t('p_sub', { dist: fmtMiles(named.dist), n: within }),
       speech: `The nearest car park is ${label(named)}, ${fmtMiles(named.dist)} away. There are ${within} car parks within a mile.`,
     };
   },
