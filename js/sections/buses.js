@@ -54,6 +54,10 @@ export default {
     return pos;
   },
 
+  freshLabel(d) {
+    return this.liveOk(d) ? null : 'Timetable times · live positions paused';
+  },
+
   liveOk(d) { return !!(d.live && d.live.ok && d.live.sourceTime && minutesOld(d.live.sourceTime) <= 15); },
 
   glance(d, ctx) {
@@ -80,10 +84,10 @@ export default {
     const liveOk = this.liveOk(d);
     const stopHtml = d.nearStops.map(s => {
       const list = upcoming(s.depFile, d.live, liveOk).slice(0, 6);
-      return `<div class="panel"><h2>🚏 ${esc(s.name)}</h2>
-        <p class="meta">${fmtMiles(s.dist)} · ${walk(s.dist)}${s.towards?.length ? ` · buses towards ${esc(s.towards.map(nice).join(', '))}` : ''}</p>
+      return `<div class="panel"><h2>🚏 ${esc(s.name)}${s.towards?.length ? `<br><small>towards ${esc(nice(s.towards[0]))}</small>` : ''}</h2>
+        <p class="meta">${fmtMiles(s.dist)} · ${walk(s.dist)}</p>
         <ul class="list">${list.map(x => `<li><span class="badge">${esc(x.line)}</span><span class="grow"><b>to ${esc(nice(x.to))}</b>
-          <span class="meta"><br><b>${esc(inMin(x.due))}</b>${x.live && x.delay >= 90 ? ` (due ${esc(time(x.due))}, timetable ${esc(time(x.sched))})` : ` · ${esc(time(x.due))}`}</span>
+          <span class="meta"><br><b>${esc(inMin(x.due))}</b>${x.live && x.delay >= 90 ? ` (timetable said ${esc(time(x.sched))})` : inMin(x.due).startsWith('at') ? '' : ` · ${esc(time(x.due))}`}</span>
           <br>${liveTag(x)}</span></li>`).join('') || `<li>No departures in the next ${WINDOW_MIN / 60} hours.</li>`}</ul></div>`;
     }).join('');
 

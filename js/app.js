@@ -120,7 +120,8 @@ function fillTile(id) {
   li.querySelector('.tile-icon').textContent = g.icon;
   main.textContent = g.main;
   sub.textContent = g.sub;
-  fresh.innerHTML = s.static
+  const label = s.freshLabel && s.freshLabel(d);
+  fresh.innerHTML = label ? `<span class="dot static" aria-hidden="true"></span>${esc(label)}` : s.static
     ? `<span class="dot static" aria-hidden="true"></span>List checked ${esc(ago(st.time))}`
     : `<span class="dot" aria-hidden="true"></span>Live · updated ${esc(ago(st.time))}`;
   li.dataset.speech = g.speech;
