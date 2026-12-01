@@ -1,0 +1,56 @@
+name: Explore GTFS (temporary)
+on:
+  push:
+    branches: [bus-times]
+    paths: ['.github/workflows/explore-gtfs.yml']
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download regional GTFS files and inspect MK coverage
+        env:
+          BUS_KEY: ${{ secrets.BUS_KEY }}
+        run: |
+          for r in south_east east_anglia east_midlands; do
+            url="https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/$r/"
+            code=$(curl -sL -o $r.zip -w '%{http_code}' --max-time 600 "$url")
+            echo "$r: HTTP $code size=$(du -h $r.zip | cut -f1) type=$(file -b $r.zip | cut -c1-40)"
+            if [ "$code" != 200 ]; then code=$(curl -sL -o $r.zip -w '%{http_code}' --max-time 600 "$url?api_key=$BUS_KEY"); echo "  with key: $code $(du -h $r.zip | cut -f1)"; fi
+            mkdir -p $r && unzip -oq $r.zip -d $r 2>/dev/null && ls -la $r | awk '{print "  ",$5,$9}'
+            if [ -f $r/stops.txt ]; then
+              python3 - "$r" <<'PY'
+          import csv,sys,collections
+          r=sys.argv[1]
+          mk=set()
+          with open(f'{r}/stops.txt',newline='',encoding='utf-8-sig') as f:
+            for row in csv.DictReader(f):
+              try: la,lo=float(row['stop_lat']),float(row['stop_lon'])
+              except: continue
+              if 51.95<=la<=52.17 and -0.92<=lo<=-0.60: mk.add(row['stop_id'])
+          print('  MK stops:',len(mk))
+          trips=set(); n=0
+          with open(f'{r}/stop_times.txt',newline='',encoding='utf-8-sig') as f:
+            rd=csv.DictReader(f); print('  stop_times cols:',rd.fieldnames)
+            for row in rd:
+              n+=1
+              if row['stop_id'] in mk: trips.add(row['trip_id'])
+          print('  stop_times rows:',n,' trips touching MK:',len(trips))
+          routes={}
+          with open(f'{r}/trips.txt',newline='',encoding='utf-8-sig') as f:
+            rd=csv.DictReader(f); print('  trips cols:',rd.fieldnames)
+            for row in rd:
+              if row['trip_id'] in trips: routes[row['route_id']]=routes.get(row['route_id'],0)+1
+          ag=collections.Counter(); names=[]
+          with open(f'{r}/routes.txt',newline='',encoding='utf-8-sig') as f:
+            for row in csv.DictReader(f):
+              if row['route_id'] in routes: ag[row['agency_id']]+=1; names.append(row['route_short_name'])
+          print('  MK routes:',len(routes),'agencies:',dict(ag)); print('  route names:',sorted(set(names))[:60])
+          for fn in ['calendar.txt','calendar_dates.txt','agency.txt']:
+            try:
+              with open(f'{r}/{fn}',encoding='utf-8-sig') as f: print('  ',fn,'head:',f.readline().strip(),'|',f.readline().strip()[:120])
+            except Exception as e: print('  ',fn,'missing')
+          PY
+            fi
+            rm -rf $r $r.zip
+          done
