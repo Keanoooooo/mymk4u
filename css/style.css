@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
   padding: .6rem max(1rem, env(safe-area-inset-left)); background: var(--card); border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: 1.15rem; color: var(--brand); }
+.brand { display: flex; text-decoration: none; border-radius: 12px; align-items: center; gap: .5rem; font-weight: 800; font-size: 1.15rem; color: var(--brand); }
 html.contrast .brand { color: var(--ink); }
 .area-btn {
   flex: 1 1 12rem; min-height: 48px; display: flex; align-items: center; gap: .4rem; justify-content: flex-start;
@@ -107,20 +107,16 @@ html.contrast .link-btn { color: var(--ink); }
 .grip, .hide-btn { display: none; }
 /* edit mode: compact tiles you can drag */
 .tiles.editing { grid-template-columns: 1fr; max-width: 640px; }
-.editing .tile { min-height: 0; flex-direction: row; align-items: center; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
-  animation: wiggle .5s ease-in-out infinite alternate; }
-.editing .tile:nth-child(2n) { animation-delay: .25s; }
-@keyframes wiggle { from { transform: rotate(-.4deg); } to { transform: rotate(.4deg); } }
-@media (prefers-reduced-motion: reduce) { .editing .tile { animation: none; } }
+.editing .tile { min-height: 0; flex-direction: row; align-items: center; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .editing .tile-open { pointer-events: none; padding: .7rem .9rem; }
 .editing .tile-main, .editing .tile-sub, .editing .tile-foot { display: none; }
 .editing .tile-title { font-size: 1.1rem; text-transform: none; letter-spacing: 0; color: var(--ink); }
 .editing .tile-icon { font-size: 1.8rem; width: 2.4rem; }
 .editing .grip { display: block; order: -1; padding-left: 1rem; font-size: 1.5rem; color: var(--muted); }
 .editing .hide-btn { display: block; margin-right: .75rem; min-height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); padding: 0 .9rem; font-weight: 700; color: var(--bad); }
-.tile.dragging { position: fixed; z-index: 100; animation: none; box-shadow: 0 12px 30px rgba(0,0,0,.25); cursor: grabbing; transform: scale(1.03); pointer-events: none; }
-.tile.placeholder { border: 2px dashed var(--brand); background: var(--brand-soft); box-shadow: none; animation: none; }
-.tile.lifted { outline: 3px solid var(--focus); transform: scale(1.02); animation: none; }
+.tile.dragging { position: fixed; z-index: 100; box-shadow: 0 12px 30px rgba(0,0,0,.25); cursor: grabbing; transform: scale(1.03); pointer-events: none; }
+.tile.placeholder { border: 2px dashed var(--brand); background: var(--brand-soft); box-shadow: none; }
+.tile.lifted { outline: 3px solid var(--focus); transform: scale(1.02); }
 .tiles .empty { list-style: none; color: var(--muted); padding: 1rem 0; }
 .tray { max-width: 640px; margin-top: 1rem; }
 .tray-list { list-style: none; margin: 0; padding: 0; }
