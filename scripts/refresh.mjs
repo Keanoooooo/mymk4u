@@ -340,8 +340,8 @@ async function carParks() {
 }
 
 // ---------- Bikes & scooters: Lime (BT Data Exchange) + Santander Cycles MK (nextbike) ----------
-const LIME = '9bb8f67e-7060-476e-8341-89f3b7109223';
-const LIME_BIKE_TYPE = '3'; // 4 (pedal bike) isn't used in MK // Lime Scooters - MK: stream 1 = vehicles (GBFS free_bike_status)
+const LIME = '9bb8f67e-7060-476e-8341-89f3b7109223'; // Lime Scooters - MK: stream 1 = vehicles (GBFS free_bike_status)
+const LIME_BIKE_TYPE = '3';
 const inBox = v => v.lon >= BBOX[0] && v.lon <= BBOX[2] && v.lat >= BBOX[1] && v.lat <= BBOX[3];
 async function bikes() {
   const s = await dxLatest(LIME, 1, 'dx_lime.json');
