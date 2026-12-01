@@ -1,0 +1,292 @@
+// MyMK4U data refresher. Runs in GitHub Actions every ~5 minutes.
+// Fetches each source, normalises it into small JSON files, and records
+// when the data was fetched and how fresh the source says it is.
+// Usage: node scripts/refresh.mjs <outDir>
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const OUT = process.argv[2] || 'out';
+const RAW = path.join(OUT, 'raw');
+const now = new Date();
+const env = process.env;
+
+// MK area: bounding box [minLon, minLat, maxLon, maxLat] and centre
+const BBOX = [-0.92, 51.95, -0.60, 52.17];
+const CENTRE = { lat: 52.0406, lon: -0.7594 };
+
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+async function readJson(file) {
+  try { return JSON.parse(await fs.readFile(path.join(OUT, file), 'utf8')); } catch { return null; }
+}
+async function writeJson(file, obj) {
+  await fs.writeFile(path.join(OUT, file), JSON.stringify(obj));
+}
+async function saveRaw(name, text) {
+  // keep a small sample of the raw response so the team can see its shape
+  await fs.writeFile(path.join(RAW, name), String(text).slice(0, 30000));
+}
+// Only refresh slow-changing files when older than maxAgeMin
+async function isStale(file, maxAgeMin) {
+  const j = await readJson(file);
+  if (!j || !j.fetchedAt || !j.ok) return true;
+  return (now - Date.parse(j.fetchedAt)) / 60000 > maxAgeMin;
+}
+
+async function get(url, opts = {}, timeoutMs = 60000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctl.signal });
+    const text = await r.text();
+    return { status: r.status, text };
+  } finally { clearTimeout(t); }
+}
+
+// Wrap each source so one failure never stops the others.
+async function source(file, meta, fn) {
+  const started = Date.now();
+  try {
+    const data = await fn();
+    await writeJson(file, { ok: true, fetchedAt: now.toISOString(), ...meta, ...data });
+    log('OK  ', file, `${Date.now() - started}ms`);
+    return { file, ok: true };
+  } catch (e) {
+    // keep the previous good data, but record the error
+    const prev = await readJson(file);
+    const out = prev ? { ...prev, lastError: String(e.message || e), lastErrorAt: now.toISOString() }
+                     : { ok: false, ...meta, lastError: String(e.message || e), lastErrorAt: now.toISOString() };
+    await writeJson(file, out);
+    log('FAIL', file, e.message);
+    return { file, ok: false, error: String(e.message || e) };
+  }
+}
+
+// ---------- Data Exchange (weather, air quality, UV) ----------
+const DX = 'https://dxt.smccldx.co.uk:61002/apiservice_dataexchange/sensors/feeds';
+async function dxLatest(feed, ds, rawName) {
+  const r = await get(`${DX}/${feed}/datastream/${ds}/datapoints?version=1&limit=1`,
+    { headers: { 'x-api-key': env.DATA_EXCHANGE_KEY || '' } });
+  if (r.status !== 200) throw new Error(`Data Exchange ${feed.slice(0, 4)}/${ds} HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  const row = j.data && j.data[0];
+  if (!row) throw new Error(`Data Exchange ${feed.slice(0, 4)}/${ds} returned no rows`);
+  let value = row.value;
+  try { value = JSON.parse(value); } catch { /* plain value */ }
+  if (rawName) await saveRaw(rawName, JSON.stringify(value, null, 1));
+  return { eventTime: new Date(Date.parse(row.eventTime)).toISOString(), value };
+}
+const OW = 'fd431be3-5a9a-46ec-a1fd-fea8b40f134e'; // Open Weather - MK: 1 current, 2 air, 3 forecast
+const UV = '51abb4d3-52fa-46c5-984a-3ce7b94d0f7f'; // UV Index - MK: 1 current, 2 forecast
+
+async function weather() {
+  const [cur, fc, air, uv, uvf] = await Promise.allSettled([
+    dxLatest(OW, 1, 'dx_weather_current.json'),
+    dxLatest(OW, 3, 'dx_weather_forecast.json'),
+    dxLatest(OW, 2, 'dx_air.json'),
+    dxLatest(UV, 1, 'dx_uv_current.json'),
+    dxLatest(UV, 2, 'dx_uv_forecast.json'),
+  ]);
+  const v = p => (p.status === 'fulfilled' ? p.value : null);
+  if (!v(cur) && !v(fc)) throw new Error('No weather data: ' + [cur, fc].map(p => p.reason && p.reason.message).join('; '));
+  return {
+    source: 'BT Data Exchange: Open Weather - MK, UV Index - MK',
+    current: v(cur), forecast: v(fc), air: v(air), uv: v(uv), uvForecast: v(uvf),
+    errors: [cur, fc, air, uv, uvf].filter(p => p.status === 'rejected').map(p => p.reason.message),
+  };
+}
+
+// ---------- Bus Open Data Service (live bus locations, SIRI-VM XML) ----------
+function tag(block, name) {
+  const m = block.match(new RegExp(`<${name}>([^<]*)</${name}>`));
+  return m ? m[1].trim() : null;
+}
+async function buses() {
+  const r = await get(`https://data.bus-data.dft.gov.uk/api/v1/datafeed/?boundingBox=${BBOX.join(',')}&api_key=${env.BUS_KEY || ''}`);
+  if (r.status !== 200) throw new Error(`Bus Open Data HTTP ${r.status}`);
+  await saveRaw('bods_sample.xml', r.text);
+  const blocks = r.text.split('<VehicleActivity>').slice(1);
+  const vehicles = blocks.map(b => ({
+    line: tag(b, 'PublishedLineName') || tag(b, 'LineRef'),
+    operator: tag(b, 'OperatorRef'),
+    direction: tag(b, 'DirectionRef'),
+    origin: (tag(b, 'OriginName') || '').replace(/_/g, ' '),
+    destination: (tag(b, 'DestinationName') || '').replace(/_/g, ' '),
+    lat: Number(tag(b, 'Latitude')), lon: Number(tag(b, 'Longitude')),
+    bearing: tag(b, 'Bearing') ? Number(tag(b, 'Bearing')) : null,
+    recordedAt: tag(b, 'RecordedAtTime'),
+    vehicle: tag(b, 'VehicleRef'),
+  })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+  // drop positions older than 15 minutes (a bus that stopped reporting)
+  const fresh = vehicles.filter(x => !x.recordedAt || (now - Date.parse(x.recordedAt)) < 15 * 60000);
+  const newest = fresh.reduce((m, x) => (x.recordedAt && x.recordedAt > m ? x.recordedAt : m), '');
+  return { source: 'Bus Open Data Service (Department for Transport)', sourceTime: newest || null,
+           totalReported: vehicles.length, vehicles: fresh };
+}
+
+// ---------- National Highways road and lane closures ----------
+async function traffic() {
+  const r = await get('https://api.data.nationalhighways.co.uk/roads/v2.0/closures',
+    { headers: { 'Ocp-Apim-Subscription-Key': env.NATIONAL_HIGHWAYS_KEY || '', 'X-Response-MediaType': 'application/json' } }, 90000);
+  if (r.status !== 200) throw new Error(`National Highways HTTP ${r.status}`);
+  await saveRaw('nh_closures_sample.json', r.text);
+  let j; try { j = JSON.parse(r.text); } catch { throw new Error('National Highways: response was not JSON'); }
+  // Shape is DATEX II-like; walk the whole object and pick out anything with a location in MK.
+  const items = [];
+  const seen = new Set();
+  const inBox = (lat, lon) => lon >= BBOX[0] && lon <= BBOX[2] && lat >= BBOX[1] && lat <= BBOX[3];
+  const findCoords = o => {
+    const out = [];
+    const walk = (x, depth) => {
+      if (!x || depth > 12 || out.length > 50) return;
+      if (Array.isArray(x)) { x.forEach(y => walk(y, depth + 1)); return; }
+      if (typeof x === 'object') {
+        const lat = x.latitude ?? x.lat, lon = x.longitude ?? x.lon ?? x.lng;
+        if (typeof lat === 'number' && typeof lon === 'number') out.push([lat, lon]);
+        if (Array.isArray(x.coordinates) && typeof x.coordinates[0] === 'number') out.push([x.coordinates[1], x.coordinates[0]]);
+        Object.values(x).forEach(y => walk(y, depth + 1));
+      }
+    };
+    walk(o, 0);
+    return out;
+  };
+  const texts = o => {
+    const out = [];
+    const walk = (x, k, depth) => {
+      if (!x || depth > 10) return;
+      if (typeof x === 'string' && x.length > 3 && x.length < 400 && /comment|description|cause|name|road|type|status|management|value/i.test(k || '')) out.push([k, x]);
+      else if (Array.isArray(x)) x.forEach(y => walk(y, k, depth + 1));
+      else if (typeof x === 'object') Object.entries(x).forEach(([kk, y]) => walk(y, kk, depth + 1));
+    };
+    walk(o, '', 0);
+    return out;
+  };
+  const times = o => {
+    const out = [];
+    const walk = (x, k, depth) => {
+      if (!x || depth > 10) return;
+      if (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(x)) out.push([k, x]);
+      else if (Array.isArray(x)) x.forEach(y => walk(y, k, depth + 1));
+      else if (typeof x === 'object') Object.entries(x).forEach(([kk, y]) => walk(y, kk, depth + 1));
+    };
+    walk(o, '', 0);
+    return out;
+  };
+  // candidate records = objects in the biggest array found in the response
+  let biggest = [];
+  const findArrays = (x, depth) => {
+    if (!x || depth > 6) return;
+    if (Array.isArray(x)) { if (x.length > biggest.length && typeof x[0] === 'object') biggest = x; x.slice(0, 3).forEach(y => findArrays(y, depth + 1)); return; }
+    if (typeof x === 'object') Object.values(x).forEach(y => findArrays(y, depth + 1));
+  };
+  findArrays(j, 0);
+  for (const rec of biggest) {
+    const coords = findCoords(rec);
+    const hit = coords.find(([la, lo]) => inBox(la, lo));
+    if (!hit) continue;
+    const id = rec.id || rec.situationRecordId || JSON.stringify(hit);
+    if (seen.has(id)) continue; seen.add(id);
+    items.push({ id: String(id).slice(0, 80), lat: hit[0], lon: hit[1], text: texts(rec).slice(0, 12), times: times(rec).slice(0, 8) });
+  }
+  return { source: 'National Highways: Road and Lane Closures', recordsInResponse: biggest.length, items };
+}
+
+// ---------- EV chargers (Open Charge Map) ----------
+async function chargers() {
+  const url = `https://api.openchargemap.io/v3/poi/?output=json&latitude=${CENTRE.lat}&longitude=${CENTRE.lon}` +
+    `&distance=14&distanceunit=KM&maxresults=600&compact=false&verbose=false&key=${env.CHARGE_KEY || ''}`;
+  const r = await get(url, { headers: { 'User-Agent': 'MyMK4U student hackathon app' } }, 90000);
+  if (r.status !== 200) throw new Error(`Open Charge Map HTTP ${r.status}`);
+  await saveRaw('ocm_sample.json', r.text);
+  const j = JSON.parse(r.text);
+  const sites = j.map(p => ({
+    id: p.ID,
+    name: p.AddressInfo?.Title || 'Charging point',
+    address: [p.AddressInfo?.AddressLine1, p.AddressInfo?.Town, p.AddressInfo?.Postcode].filter(Boolean).join(', '),
+    lat: p.AddressInfo?.Latitude, lon: p.AddressInfo?.Longitude,
+    operator: p.OperatorInfo?.Title || null,
+    usage: p.UsageType?.Title || null,
+    cost: p.UsageCost || null,
+    points: p.NumberOfPoints || null,
+    operational: p.StatusType ? !!p.StatusType.IsOperational : null,
+    status: p.StatusType?.Title || null,
+    statusUpdated: p.DateLastStatusUpdate || null,
+    verified: p.DateLastVerified || null,
+    connectors: (p.Connections || []).map(c => ({
+      type: c.ConnectionType?.Title || null, kw: c.PowerKW || null, qty: c.Quantity || null,
+      level: c.Level?.Title || null, status: c.StatusType?.Title || null,
+    })),
+  })).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon));
+  return { source: 'Open Charge Map (community-maintained register)', sites };
+}
+
+// ---------- Car parks (OpenStreetMap via Overpass) ----------
+async function carParks() {
+  const q = `[out:json][timeout:60];(nwr["amenity"="parking"]["access"!~"private|customers|no"](${BBOX[1]},${BBOX[0]},${BBOX[3]},${BBOX[2]}););out center tags;`;
+  const r = await get('https://overpass-api.de/api/interpreter', {
+    method: 'POST', body: 'data=' + encodeURIComponent(q),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'MyMK4U student hackathon app' },
+  }, 120000);
+  if (r.status !== 200) throw new Error(`Overpass HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  const parks = j.elements.map(e => {
+    const t = e.tags || {};
+    return {
+      id: `${e.type}/${e.id}`,
+      name: t.name || null,
+      lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon,
+      capacity: t.capacity ? Number(t.capacity) || null : null,
+      disabled: t['capacity:disabled'] || null,
+      parentChild: t['capacity:parent'] || null,
+      evSpaces: t['capacity:charging'] || null,
+      fee: t.fee || null,
+      charge: t.charge || null,
+      hours: t.opening_hours || null,
+      maxstay: t.maxstay || null,
+      type: t.parking || null,
+      operator: t.operator || null,
+      access: t.access || null,
+    };
+  }).filter(p => Number.isFinite(p.lat) && (p.name || (p.capacity && p.capacity >= 30)));
+  return { source: 'OpenStreetMap contributors (car park locations and details)', parks };
+}
+
+// ---------- Neighbourhoods (police.uk boundaries -> picker + centroids) ----------
+const NBHDS = [
+  ['N337', 'City Centre & Campbell Park'], ['N434', 'Bradwell & Stantonbury'], ['N435', 'Campbell Park South & Woughton'],
+  ['N436', 'Central Bletchley & Fenny Stratford'], ['N438', 'Danesborough & Walton'], ['N439', 'Great Linford'],
+  ['N440', 'Loughton Park'], ['N441', 'Middleton'], ['N442', 'Newport Pagnell'], ['N443', 'Rural Milton Keynes'],
+  ['N444', 'Shenley Brook End & Tattenhoe'], ['N445', 'Stony Stratford & Wolverton'], ['N446', 'West Bletchley'],
+];
+async function neighbourhoods() {
+  const list = [];
+  for (const [id, name] of NBHDS) {
+    const r = await get(`https://data.police.uk/api/thames-valley/${id}/boundary`);
+    if (r.status !== 200) throw new Error(`police.uk ${id} HTTP ${r.status}`);
+    const pts = JSON.parse(r.text).map(p => [Number(p.latitude), Number(p.longitude)]);
+    const step = Math.max(1, Math.ceil(pts.length / 120));
+    const poly = pts.filter((_, i) => i % step === 0).map(([a, b]) => [+a.toFixed(5), +b.toFixed(5)]);
+    // area-weighted centroid (shoelace) so odd shapes still get a sensible centre
+    let A = 0, cx = 0, cy = 0;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [y0, x0] = pts[j], [y1, x1] = pts[i];
+      const f = x0 * y1 - x1 * y0; A += f; cx += (x0 + x1) * f; cy += (y0 + y1) * f;
+    }
+    const centre = A ? [cy / (3 * A), cx / (3 * A)] : pts[0];
+    list.push({ id, name, lat: +centre[0].toFixed(5), lon: +centre[1].toFixed(5), poly });
+    await new Promise(res => setTimeout(res, 300));
+  }
+  return { source: 'police.uk neighbourhood boundaries (Thames Valley Police)', neighbourhoods: list };
+}
+
+// ---------- run ----------
+await fs.mkdir(RAW, { recursive: true });
+const results = [];
+results.push(await source('weather.json', { maxAgeMin: 120 }, weather));
+results.push(await source('buses.json', { maxAgeMin: 15 }, buses));
+results.push(await source('traffic.json', { maxAgeMin: 60 }, traffic));
+if (await isStale('chargers.json', 24 * 60)) results.push(await source('chargers.json', { maxAgeMin: 7 * 24 * 60 }, chargers));
+if (await isStale('carparks.json', 7 * 24 * 60)) results.push(await source('carparks.json', { maxAgeMin: 60 * 24 * 60 }, carParks));
+if (await isStale('neighbourhoods.json', 30 * 24 * 60)) results.push(await source('neighbourhoods.json', { maxAgeMin: 365 * 24 * 60 }, neighbourhoods));
+await writeJson('status.json', { runAt: now.toISOString(), results });
+log('done', results.filter(r => r.ok).length + '/' + results.length, 'ok');
