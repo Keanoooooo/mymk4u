@@ -1,0 +1,144 @@
+// Weather, with UV and air quality dropdowns. Data: BT Data Exchange (Open Weather - MK, UV Index - MK).
+import { esc, hourOnly, dayName, dayKey, time, freshness, sourceLine } from '../util.js';
+
+const ICONS = { '01d': '☀️', '01n': '🌙', '02d': '⛅', '02n': '☁️', '03d': '☁️', '03n': '☁️', '04d': '☁️', '04n': '☁️',
+  '09d': '🌦️', '09n': '🌧️', '10d': '🌦️', '10n': '🌧️', '11d': '⛈️', '11n': '⛈️', '13d': '❄️', '13n': '❄️', '50d': '🌫️', '50n': '🌫️' };
+const icon = w => ICONS[w?.icon] || '🌤️';
+const tidy = s => (s || '').replace(/intensity /i, '').replace(/shower rain/i, 'showers').replace(/overcast clouds/i, 'cloudy').replace(/broken clouds|scattered clouds/i, 'some cloud').replace(/few clouds/i, 'mostly sunny');
+const cap = s => { s = tidy(s); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
+const mph = ms => Math.round((ms || 0) * 2.237);
+const deg = t => `${Math.round(t)}°C`;
+const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((d ?? 0) % 360) / 45) % 8];
+
+const AQI = {
+  1: { word: 'Good', cls: 'good', face: '🙂', tip: 'Air is clean: fine for everyone to be active outside.' },
+  2: { word: 'Fair', cls: 'good', face: '🙂', tip: 'Air is fine. Very sensitive people may notice it on busy roads.' },
+  3: { word: 'Moderate', cls: 'warn', face: '😐', tip: 'If you have asthma or a heart or lung condition, take it easier outdoors.' },
+  4: { word: 'Poor', cls: 'bad', face: '😷', tip: 'Cut down on hard exercise outside, especially near traffic. Keep inhalers handy.' },
+  5: { word: 'Very poor', cls: 'bad', face: '😷', tip: 'Everyone should avoid hard exercise outside. Older people and children should stay in if they can.' },
+};
+const UVW = { low: ['Low', 'good', 'No sun cream needed.'], moderate: ['Moderate', 'warn', 'Wear sun cream if you are out around midday.'],
+  high: ['High', 'bad', 'Sun cream, a hat and shade between 11am and 3pm.'], 'very high': ['Very high', 'bad', 'Avoid the midday sun; cover up and use strong sun cream.'],
+  extreme: ['Extreme', 'bad', 'Stay out of the sun around midday.'] };
+
+function tipFor(cur, list) {
+  const next = list.slice(0, 3); // next 9 hours (3-hour steps)
+  const wet = next.find(h => (h.pop ?? 0) >= 0.5 || (h.rain_3h ?? 0) >= 0.5);
+  const gust = Math.max(...next.map(h => h.wind?.gust || h.wind?.speed || 0), cur?.wind?.gust || 0, cur?.wind?.speed || 0);
+  if (cur && cur.temp <= 1) return 'Near freezing: watch out for ice on paths and redways.';
+  if (wet && /rain|drizzle|thunder/i.test(cur?.weather?.main || '')) return 'Raining now and likely to carry on: take a coat or umbrella.';
+  if (wet) return `Rain likely from about ${hourOnly(wet.dt * 1000)}: take a coat if you're going out.`;
+  if (gust >= 17) return `Very windy, with gusts up to ${mph(gust)} mph: take care cycling or on scooters.`;
+  if (gust >= 11) return `Breezy, with gusts up to ${mph(gust)} mph.`;
+  return 'Dry for the next few hours: a good time to get out.';
+}
+
+export default {
+  id: 'weather', title: 'Weather', icon: '🌤️', file: 'weather.json',
+
+  status(d) { return freshness(d, d?.current?.eventTime); },
+
+  glance(d) {
+    const c = d.current.value, a = d.air?.value;
+    const air = a ? AQI[a.aqi] : null;
+    return {
+      icon: icon(c.weather),
+      main: `${deg(c.temp)} · ${cap(c.weather?.description)}`,
+      sub: air ? `Air: ${air.word} ${air.face}` : `Feels like ${deg(c.feels_like)}`,
+      speech: `Weather in Milton Keynes: ${Math.round(c.temp)} degrees and ${tidy(c.weather?.description)}. ${air ? `Air quality is ${air.word}.` : ''}`,
+    };
+  },
+
+  banner(d) {
+    const a = d.air?.value;
+    if (a && a.aqi >= 4) return { level: 'bad', text: `Air quality is ${AQI[a.aqi].word.toLowerCase()} today.`, section: 'weather' };
+    const g = Math.max(0, ...((d.forecast?.value?.list || []).slice(0, 4).map(h => h.wind?.gust || 0)));
+    if (g >= 20) return { level: 'warn', text: `Strong winds expected: gusts up to ${mph(g)} mph.`, section: 'weather' };
+    const t = d.current?.value?.temp;
+    if (t !== undefined && t <= 0) return { level: 'warn', text: 'Freezing now: watch for ice.', section: 'weather' };
+    return null;
+  },
+
+  render(d, ctx, el) {
+    const c = d.current.value;
+    const list = d.forecast?.value?.list || [];
+    const tip = tipFor(c, list);
+
+    // next 24 hours, 3-hour steps
+    const hours = list.slice(0, 8).map(h => `
+      <div class="hour"><small>${esc(hourOnly(h.dt * 1000))}</small><div class="i" aria-hidden="true">${icon(h.weather)}</div>
+      <b>${deg(h.temp)}</b><small>${Math.round((h.pop || 0) * 100)}% rain</small></div>`).join('');
+
+    // next 5 days
+    const byDay = new Map();
+    for (const h of list) {
+      const k = dayKey(h.dt * 1000);
+      if (!byDay.has(k)) byDay.set(k, []);
+      byDay.get(k).push(h);
+    }
+    const days = [...byDay.values()].slice(0, 5).map(hs => {
+      const mid = hs.find(h => /1[2-5]:00/.test(h.dt_txt)) || hs[Math.floor(hs.length / 2)];
+      const hi = Math.max(...hs.map(h => h.temp_max ?? h.temp)), lo = Math.min(...hs.map(h => h.temp_min ?? h.temp));
+      const pop = Math.max(...hs.map(h => h.pop || 0));
+      return `<li><b>${esc(dayName(hs[0].dt * 1000))}</b><span class="i" aria-hidden="true">${icon(mid.weather)}</span>
+        <span class="desc"><span>${esc(cap(mid.weather?.description))}</span><span><b>${deg(hi)}</b> / ${deg(lo)} <span class="rain">· ${Math.round(pop * 100)}% rain</span></span></span></li>`;
+    }).join('');
+
+    // UV
+    const uvNow = d.uv?.value;
+    const todayK = dayKey(Date.now());
+    const uvToday = (d.uvForecast?.value?.forecast || []).filter(f => dayKey(f.timestamp) === todayK);
+    const peak = [uvNow, ...uvToday].filter(Boolean).reduce((m, f) => (f.uvi > (m?.uvi ?? -1) ? f : m), null);
+    const uvw = UVW[(peak?.risk_level || uvNow?.risk_level || 'low').toLowerCase()] || UVW.low;
+
+    // Air
+    const a = d.air?.value;
+    const air = a ? AQI[a.aqi] : null;
+    const comp = a?.components || {};
+
+    el.innerHTML = `
+      <div class="panel hero">
+        <div class="big-icon" aria-hidden="true">${icon(c.weather)}</div>
+        <div><div class="big-num">${deg(c.temp)}</div><div><b>${esc(cap(c.weather?.description))}</b> · feels like ${deg(c.feels_like)}</div></div>
+      </div>
+      <p class="tip">💡 ${esc(tip)}</p>
+
+      <div class="panel"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Forecast for the next 24 hours, every 3 hours">${hours}</div></div>
+
+      <div class="panel"><h2>Next 5 days</h2><ul class="days">${days}</ul></div>
+
+      <div class="panel"><h2>Right now</h2><dl class="facts">
+        <div><dt>Wind</dt><dd>${mph(c.wind?.speed)} mph ${compass(c.wind?.deg)}</dd></div>
+        <div><dt>Gusts</dt><dd>${c.wind?.gust ? mph(c.wind.gust) + ' mph' : (list[0]?.wind?.gust ? 'up to ' + mph(list[0].wind.gust) + ' mph' : 'Calm')}</dd></div>
+        <div><dt>Feels like</dt><dd>${deg(c.feels_like)}</dd></div>
+        <div><dt>Humidity</dt><dd>${c.humidity}%</dd></div>
+        <div><dt>Visibility</dt><dd>${c.visibility >= 10000 ? '10 km +' : (c.visibility / 1000).toFixed(1) + ' km'}</dd></div>
+        <div><dt>Sunrise</dt><dd>${c.sunrise ? time(c.sunrise * 1000) : '–'}</dd></div>
+        <div><dt>Sunset</dt><dd>${c.sunset ? time(c.sunset * 1000) : '–'}</dd></div>
+      </dl></div>
+
+      ${uvNow ? `<details class="drop"><summary><span>☀️ UV level: <span class="pill ${uvw[1]}">${esc(uvw[0])}</span></span></summary><div class="drop-body">
+        <p class="tip">💡 ${esc(uvw[2])}</p>
+        <p>Right now: UV ${uvNow.uvi} (${esc(cap(uvNow.risk_level))}).${peak && peak !== uvNow ? ` Highest today: UV ${peak.uvi} at about ${esc(hourOnly(peak.timestamp))}.` : ''}</p>
+        ${sourceLine('BT Data Exchange: UV Index - MK', d.uv.eventTime)}
+      </div></details>` : ''}
+
+      ${air ? `<details class="drop"><summary><span>🌬️ Air quality: <span class="pill ${air.cls}">${esc(air.word)} ${air.face}</span></span></summary><div class="drop-body">
+        <p class="tip">💡 ${esc(air.tip)}</p>
+        <details><summary>Show the numbers</summary>
+          <table class="numbers"><thead><tr><th>Pollutant</th><th>µg/m³</th></tr></thead><tbody>
+            <tr><td>Nitrogen dioxide (NO₂), mostly from traffic</td><td>${comp.no2 ?? '–'}</td></tr>
+            <tr><td>Ozone (O₃)</td><td>${comp.o3 ?? '–'}</td></tr>
+            <tr><td>Fine particles (PM2.5)</td><td>${comp.pm2_5 ?? '–'}</td></tr>
+            <tr><td>Particles (PM10)</td><td>${comp.pm10 ?? '–'}</td></tr>
+          </tbody></table>
+          <p class="hint">Index from 1 (good) to 5 (very poor). These are modelled estimates for MK, not a roadside sensor.</p>
+        </details>
+        ${sourceLine('BT Data Exchange: Open Weather - MK (air pollution)', d.air.eventTime)}
+      </div></details>` : ''}
+
+      ${sourceLine('BT Data Exchange: Open Weather - MK', d.current.eventTime, 'forecast every 3 hours')}
+    `;
+    return `${this.glance(d).speech} ${tip}`;
+  },
+};

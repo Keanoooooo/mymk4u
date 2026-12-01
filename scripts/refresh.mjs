@@ -223,11 +223,18 @@ async function chargers() {
 // ---------- Car parks (OpenStreetMap via Overpass) ----------
 async function carParks() {
   const q = `[out:json][timeout:60];(nwr["amenity"="parking"]["access"!~"private|customers|no"](${BBOX[1]},${BBOX[0]},${BBOX[3]},${BBOX[2]}););out center tags;`;
-  const r = await get('https://overpass-api.de/api/interpreter', {
-    method: 'POST', body: 'data=' + encodeURIComponent(q),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'MyMK4U student hackathon app' },
-  }, 120000);
-  if (r.status !== 200) throw new Error(`Overpass HTTP ${r.status}`);
+  // The main Overpass server is often busy; try mirrors in turn.
+  const mirrors = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+                   'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  let r = null; const errs = [];
+  for (const m of mirrors) {
+    try {
+      r = await get(`${m}?data=${encodeURIComponent(q)}`, { headers: { 'User-Agent': 'MyMK4U student hackathon app' } }, 90000);
+      if (r.status === 200 && r.text.trim().startsWith('{')) break;
+      errs.push(`${new URL(m).host} HTTP ${r.status}`); r = null;
+    } catch (e) { errs.push(`${new URL(m).host} ${e.message}`); r = null; }
+  }
+  if (!r) throw new Error('Overpass: ' + errs.join('; '));
   const j = JSON.parse(r.text);
   const parks = j.elements.map(e => {
     const t = e.tags || {};
