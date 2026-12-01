@@ -116,12 +116,62 @@ async function buses() {
     bearing: tag(b, 'Bearing') ? Number(tag(b, 'Bearing')) : null,
     recordedAt: tag(b, 'RecordedAtTime'),
     vehicle: tag(b, 'VehicleRef'),
+    originRef: tag(b, 'OriginRef'),
+    originAimed: tag(b, 'OriginAimedDepartureTime'),
+    frameDate: tag(b, 'DataFrameRef'),
   })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
   // drop positions older than 15 minutes (a bus that stopped reporting)
   const fresh = vehicles.filter(x => !x.recordedAt || (now - Date.parse(x.recordedAt)) < 15 * 60000);
   const newest = fresh.reduce((m, x) => (x.recordedAt && x.recordedAt > m ? x.recordedAt : m), '');
   return { source: 'Bus Open Data Service (Department for Transport)', sourceTime: newest || null,
            totalReported: vehicles.length, vehicles: fresh };
+}
+
+// ---------- Bus delays: match live buses to today's timetable (built daily by timetable.py) ----------
+const londonDateKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).replace(/-/g, '');
+async function busLive() {
+  const buses = await readJson('buses.json');
+  if (!buses || !buses.ok) throw new Error('No live bus positions this run');
+  const key = londonDateKey(now);
+  const tt = await readJson(`bus/trips-${key}.json`);
+  if (!tt) throw new Error(`No timetable built for ${key} yet`);
+  const index = new Map();
+  tt.trips.forEach((t, i) => index.set(`${t.origin}|${t.start}`, i));
+  const proj = (lat, lon) => [lon * Math.cos(lat * Math.PI / 180) * 111320, lat * 110540];
+  const out = {};
+  let matched = 0, tried = 0, offRoute = 0;
+  for (const v of buses.vehicles) {
+    if (!v.originRef || !v.originAimed || !v.recordedAt) continue;
+    tried++;
+    const startSec = Math.round((Date.parse(v.originAimed) / 1000) - tt.base);
+    let idx = index.get(`${v.originRef}|${startSec}`);
+    if (idx === undefined) idx = index.get(`${v.originRef}|${startSec + 86400}`);
+    if (idx === undefined) continue;
+    const trip = tt.trips[idx];
+    const pts = trip.calls.filter(c => c[2] != null);
+    const [px, py] = proj(v.lat, v.lon);
+    let best = { d: Infinity, i: 0, f: 0 };
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = proj(pts[i][2], pts[i][3]), [bx, by] = proj(pts[i + 1][2], pts[i + 1][3]);
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+      const f = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+      const d = Math.hypot(px - (ax + f * dx), py - (ay + f * dy));
+      if (d < best.d) best = { d, i, f };
+    }
+    if (best.d > 600) { offRoute++; continue; } // too far from the route: don't trust the match
+    const sched = pts[best.i][1] + best.f * (pts[best.i + 1][1] - pts[best.i][1]);
+    const seen = Date.parse(v.recordedAt) / 1000 - tt.base;
+    let delay = Math.round(seen - sched);
+    if (best.i === 0 && best.f < 0.05 && delay < 0) delay = 0; // waiting at the first stop
+    if (delay < -900 || delay > 5400) continue; // implausible: ignore
+    // index in the full call list of the last stop passed
+    const passedStop = pts[best.i][0];
+    const passed = trip.calls.findIndex(c => c[0] === passedStop);
+    out[idx] = [delay, passed, Math.round(Date.parse(v.recordedAt) / 1000)];
+    matched++;
+  }
+  return { source: 'Bus Open Data Service: live positions matched to timetables', sourceTime: buses.sourceTime,
+           date: key, tried, matched, offRoute, trips: out };
 }
 
 // ---------- National Highways road and lane closures (DATEX II v3 JSON) ----------
@@ -291,6 +341,8 @@ await fs.mkdir(RAW, { recursive: true });
 const results = [];
 results.push(await source('weather.json', { maxAgeMin: 120 }, weather));
 results.push(await source('buses.json', { maxAgeMin: 15 }, buses));
+await fs.mkdir(path.join(OUT, 'bus'), { recursive: true });
+results.push(await source('bus/live.json', { maxAgeMin: 15 }, busLive));
 results.push(await source('traffic.json', { maxAgeMin: 60 }, traffic));
 if (await isStale('chargers.json', 24 * 60)) results.push(await source('chargers.json', { maxAgeMin: 7 * 24 * 60 }, chargers));
 if (await isStale('carparks.json', 7 * 24 * 60)) results.push(await source('carparks.json', { maxAgeMin: 60 * 24 * 60 }, carParks));
