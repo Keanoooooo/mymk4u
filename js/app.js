@@ -5,8 +5,10 @@ import buses from './sections/buses.js';
 import traffic from './sections/traffic.js';
 import parking from './sections/parking.js';
 import ev from './sections/ev.js';
+import bikes from './sections/bikes.js';
+import { t, lang, setLang, langInfo, LANGS } from './i18n.js';
 
-const SECTIONS = [weather, buses, traffic, parking, ev];
+const SECTIONS = [weather, buses, traffic, parking, ev, bikes];
 const byId = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const $ = s => document.querySelector(s);
 
@@ -42,20 +44,37 @@ function applyDisplay() {
   $('#textBtn').setAttribute('aria-pressed', String(state.big));
   $('#contrastBtn').setAttribute('aria-pressed', String(state.contrast));
 }
+// ---------- language ----------
+function applyLanguage() {
+  const L = langInfo();
+  document.documentElement.lang = L.code === 'en' ? 'en-GB' : L.code;
+  document.documentElement.dir = L.rtl ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
+  $('#langSelect').value = L.code;
+  $('#editBtn').textContent = state.editing ? t('done') : t('edit');
+}
+$('#langSelect').innerHTML = LANGS.map(l => `<option value="${l.code}" lang="${l.code}">${l.name}</option>`).join('');
+$('#langSelect').onchange = e => {
+  setLang(e.target.value); applyLanguage(); areaLabel(); renderTiles(); renderToday();
+  if (location.hash) route();
+};
+
 $('#textBtn').onclick = () => { state.big = !state.big; store.set('big', state.big); applyDisplay(); };
 $('#contrastBtn').onclick = () => { state.contrast = !state.contrast; store.set('contrast', state.contrast); applyDisplay(); };
 
 // ---------- read aloud (device's own voice) ----------
 let speakingBtn = null;
-function speak(text, btn) {
+function speak(text, btn, voiceLang) {
   if (!('speechSynthesis' in window)) { alertOnce('Read aloud is not supported in this browser.'); return; }
   const synth = window.speechSynthesis;
   if (speakingBtn === btn && synth.speaking) { synth.cancel(); btn.classList.remove('on'); speakingBtn = null; return; }
   synth.cancel();
   if (speakingBtn) speakingBtn.classList.remove('on');
   const u = new SpeechSynthesisUtterance(text.replace(/°C/g, ' degrees').replace(/\bmph\b/g, 'miles per hour').replace(/\bmi\b/g, 'miles').replace(/µg\/m³/g, ''));
-  u.lang = 'en-GB';
-  const v = synth.getVoices().find(x => x.lang === 'en-GB');
+  u.lang = voiceLang || 'en-GB';
+  const v = synth.getVoices().find(x => x.lang.replace('_', '-') === u.lang) || synth.getVoices().find(x => x.lang.startsWith(u.lang.slice(0, 2)));
   if (v) u.voice = v;
   u.rate = 0.95;
   u.onend = u.onerror = () => { btn && btn.classList.remove('on'); speakingBtn = null; };
@@ -68,13 +87,13 @@ function alertOnce(msg) { if (!alerted) { alerted = true; const b = $('#banner')
 // ---------- home tiles ----------
 function tileHtml(s) {
   return `<li class="tile loading" data-id="${s.id}" ${state.editing ? `tabindex="0" aria-roledescription="movable section" aria-label="${esc(s.title)}. Drag to move, or press Space then the arrow keys."` : ''}>
-    <button class="tile-open" aria-label="${esc(s.title)}: open details" ${state.editing ? 'tabindex="-1"' : ''}>
+    <button class="tile-open" aria-label="${esc(t('openDetails', { title: s.title }))}" ${state.editing ? 'tabindex="-1"' : ''}>
       <span class="tile-icon" aria-hidden="true">${s.icon}</span>
-      <span class="tile-text"><span class="tile-title">${esc(s.title)}</span><span class="tile-main">Loading…</span><span class="tile-sub"></span></span>
+      <span class="tile-text"><span class="tile-title">${esc(s.title)}</span><span class="tile-main">${esc(t('loading'))}</span><span class="tile-sub"></span></span>
     </button>
-    <div class="tile-foot"><span class="fresh"></span><button class="speak" aria-label="Read ${esc(s.title)} aloud"><span aria-hidden="true">🔊</span></button></div>
+    <div class="tile-foot"><span class="fresh"></span><button class="speak" aria-label="${esc(t('readAloud'))}: ${esc(s.title)}"><span aria-hidden="true">🔊</span></button></div>
     <span class="grip" aria-hidden="true">⠿</span>
-    <button class="hide-btn" data-hide aria-label="Hide ${esc(s.title)}">✕ Hide</button>
+    <button class="hide-btn" data-hide aria-label="${esc(t('hide'))}: ${esc(s.title)}">${esc(t('hide'))}</button>
   </li>`;
 }
 
@@ -82,16 +101,15 @@ function renderTiles() {
   const ul = $('#tiles');
   ul.classList.toggle('editing', state.editing);
   const visible = state.order.filter(id => !state.hidden.includes(id));
-  ul.innerHTML = visible.map(id => tileHtml(byId[id])).join('') ||
-    `<li class="empty">All sections are hidden. ${state.editing ? 'Add them back below.' : 'Tap "Edit my screen" to add them back.'}</li>`;
+  ul.innerHTML = visible.map(id => tileHtml(byId[id])).join('') || `<li class="empty">${esc(t('allHidden'))}</li>`;
   visible.forEach(id => fillTile(id));
   // tray of hidden sections (edit mode only)
   const tray = $('#hiddenTray');
   tray.hidden = !state.editing;
   const hid = state.order.filter(id => state.hidden.includes(id));
   $('#hiddenList').innerHTML = hid.map(id => `<li><span aria-hidden="true">${byId[id].icon}</span> ${esc(byId[id].title)}
-    <button class="primary" data-show="${id}" aria-label="Show ${esc(byId[id].title)} on my screen">+ Show</button></li>`).join('')
-    || '<li class="hint">Nothing hidden. Tap "✕ Hide" on a section to remove it from your screen.</li>';
+    <button class="primary" data-show="${id}" aria-label="${esc(t('show'))}: ${esc(byId[id].title)}">${esc(t('show'))}</button></li>`).join('')
+    || `<li class="hint">${esc(t('nothingHidden'))}</li>`;
 }
 function fillTile(id) {
   const s = byId[id];
@@ -103,8 +121,8 @@ function fillTile(id) {
   const main = li.querySelector('.tile-main'), sub = li.querySelector('.tile-sub'), fresh = li.querySelector('.fresh');
   if (d instanceof Error) {
     li.classList.add('paused');
-    main.textContent = 'Not available right now';
-    sub.textContent = 'We couldn’t reach this information. Try again later.';
+    main.textContent = t('notAvailable');
+    sub.textContent = t('cantReach');
     fresh.textContent = '';
     li.dataset.speech = `${s.title} is not available right now.`;
     return;
@@ -112,7 +130,7 @@ function fillTile(id) {
   const st = s.status(d);
   if (!st.ok) {
     li.classList.add('paused');
-    main.textContent = s.static ? 'Not available right now' : 'Paused';
+    main.textContent = s.static ? t('notAvailable') : t('paused');
     sub.textContent = st.reason;
     fresh.textContent = '';
     li.dataset.speech = `${s.title}: ${st.reason}`;
@@ -126,9 +144,9 @@ function fillTile(id) {
   sub.textContent = g.sub;
   const label = s.freshLabel && s.freshLabel(d);
   fresh.innerHTML = label ? `<span class="dot static" aria-hidden="true"></span>${esc(label)}` : s.static
-    ? `<span class="dot static" aria-hidden="true"></span>List checked ${esc(ago(st.time))}`
-    : `<span class="dot" aria-hidden="true"></span>Live · updated ${esc(ago(st.time))}`;
-  li.dataset.speech = g.speech;
+    ? `<span class="dot static" aria-hidden="true"></span>${esc(t('listChecked', { ago: ago(st.time) }))}`
+    : `<span class="dot" aria-hidden="true"></span>${esc(t('liveUpdated', { ago: ago(st.time) }))}`;
+  li.dataset.speech = lang() === 'en' ? g.speech : `${s.title}. ${g.main}. ${g.sub}`;
 }
 
 
@@ -144,18 +162,18 @@ $('#tiles').addEventListener('click', e => {
   const id = li.dataset.id;
   if (e.target.closest('[data-hide]')) {
     state.hidden = [...state.hidden, id]; store.set('hidden', state.hidden);
-    renderTiles(); announce(`${byId[id].title} hidden. You can add it back from Hidden sections.`);
+    renderTiles(); renderToday(); announce(`${byId[id].title} hidden. You can add it back from Hidden sections.`);
     (document.querySelector('#tiles .tile') || $('#editBtn')).focus();
     return;
   }
   if (state.editing) return;
-  if (e.target.closest('.speak')) return speak(li.dataset.speech || byId[id].title, e.target.closest('.speak'));
+  if (e.target.closest('.speak')) return speak(li.dataset.speech || byId[id].title, e.target.closest('.speak'), langInfo().voice);
   if (e.target.closest('.tile-open')) location.hash = '#/' + id;
 });
 $('#hiddenList').addEventListener('click', e => {
   const b = e.target.closest('[data-show]'); if (!b) return;
   state.hidden = state.hidden.filter(x => x !== b.dataset.show); store.set('hidden', state.hidden);
-  renderTiles(); announce(`${byId[b.dataset.show].title} is back on your screen.`);
+  renderTiles(); renderToday(); announce(`${byId[b.dataset.show].title} is back on your screen.`);
   document.querySelector(`.tile[data-id="${b.dataset.show}"]`)?.focus();
 });
 
@@ -243,25 +261,52 @@ $('#tiles').addEventListener('keydown', e => {
 
 $('#editBtn').onclick = () => {
   state.editing = !state.editing;
-  $('#editBtn').textContent = state.editing ? 'Done' : 'Edit my screen';
+  $('#editBtn').textContent = state.editing ? t('done') : t('edit');
+  $('#today').hidden = state.editing || !$('#today').innerHTML;
   $('#editBtn').setAttribute('aria-pressed', String(state.editing));
   $('#editHelp').hidden = !state.editing;
   renderTiles();
   announce(state.editing ? 'Editing your screen. Drag sections to move them, or tap Hide.' : 'Your screen is saved.');
 };
 
-// ---------- warning banner ----------
-function updateBanner() {
-  const msgs = SECTIONS.filter(s => s.banner && state.data[s.id] && !(state.data[s.id] instanceof Error) && s.status(state.data[s.id]).ok)
-    .map(s => s.banner(state.data[s.id])).filter(Boolean);
-  const b = $('#banner');
-  if (!msgs.length) { b.hidden = true; return; }
-  const m = msgs.find(x => x.level === 'bad') || msgs[0];
-  b.className = 'banner' + (m.level === 'bad' ? ' bad' : '');
-  b.innerHTML = `⚠️ ${esc(m.text)} <button data-go="${m.section}">See details</button>`;
-  b.hidden = false;
+// ---------- Today in MK: one traffic light, with a drop-down of what's behind it ----------
+const LEVEL = { good: 0, warn: 1, bad: 2 };
+function renderToday() {
+  const box = $('#today');
+  const lines = [];
+  let pending = false;
+  for (const s of SECTIONS) {
+    if (!s.today || state.hidden.includes(s.id)) continue;
+    const d = state.data[s.id];
+    if (d === undefined) { pending = true; continue; }
+    if (d instanceof Error || !s.status(d).ok) continue;
+    try { s.today(d, ctx()).forEach(l => lines.push({ ...l, section: s.id, icon: s.icon })); } catch (e) { console.warn('today', s.id, e); }
+  }
+  if (!lines.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const worst = lines.reduce((m, l) => Math.max(m, LEVEL[l.level]), 0);
+  const level = ['good', 'warn', 'bad'][worst];
+  const issues = lines.filter(l => l.level !== 'good').length;
+  const head = worst === 2 ? t('todayBad') : worst === 1 ? t('todayWarn', { n: issues }) : t('todayGood');
+  lines.sort((a, b) => LEVEL[b.level] - LEVEL[a.level]);
+  const wasOpen = box.open;
+  box.className = `today ${level}`;
+  box.innerHTML = `<summary>
+      <span class="light" aria-hidden="true"><i class="r"></i><i class="a"></i><i class="g"></i></span>
+      <span class="today-text"><span class="today-title">${esc(t('todayTitle'))}</span><b>${esc(head)}</b>${pending ? `<small>${esc(t('todayLoading'))}</small>` : ''}</span>
+      <span class="sr-only">(${esc({ good: t('light_good'), warn: t('light_warn'), bad: t('light_bad') }[level] || level)})</span>
+      <button type="button" class="speak today-speak" aria-label="${esc(t('readAloud'))}: ${esc(t('todayTitle'))}"><span aria-hidden="true">🔊</span></button>
+    </summary>
+    <ul class="today-list">${lines.map(l => `<li class="${l.level}"><button type="button" data-go="${l.section}">
+      <span class="dot ${l.level}" aria-hidden="true"></span><span aria-hidden="true">${l.icon}</span><span class="grow">${esc(l.text)}</span><span aria-hidden="true">›</span></button></li>`).join('')}</ul>`;
+  box.open = wasOpen;
+  box.hidden = state.editing;
+  box.dataset.speech = `${t('todayTitle')}: ${head}. ${lines.map(l => l.text).join('. ')}.`;
 }
-$('#banner').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) location.hash = '#/' + b.dataset.go; });
+$('#today').addEventListener('click', e => {
+  const sp = e.target.closest('.today-speak');
+  if (sp) { e.preventDefault(); speak($('#today').dataset.speech, sp, langInfo().voice); return; }
+  const b = e.target.closest('[data-go]'); if (b) location.hash = '#/' + b.dataset.go;
+});
 
 // ---------- detail screens (#/weather etc.) ----------
 let detailSpeech = '';
@@ -276,12 +321,13 @@ function route() {
   }
   $('#home').hidden = true; $('#detail').hidden = false;
   $('#detailTitle').textContent = `${s.icon} ${s.title}`;
+  $('#englishNote').hidden = lang() === 'en';
   document.title = `${s.title} – MyMK4U`;
   const body = $('#detailBody');
   const d = state.data[s.id];
-  if (d === undefined) { body.innerHTML = '<p class="hint">Loading…</p>'; load(s).then(route); return; }
+  if (d === undefined) { body.innerHTML = `<p class="hint">${esc(t('loading'))}</p>`; load(s).then(route); return; }
   if (d instanceof Error || !s.status(d).ok) {
-    const reason = d instanceof Error ? 'We couldn’t reach this information right now.' : s.status(d).reason;
+    const reason = d instanceof Error ? t('cantReach') : s.status(d).reason;
     body.innerHTML = `<div class="panel"><p>${esc(reason)}</p></div>`;
     detailSpeech = reason;
   } else {
@@ -292,13 +338,27 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 $('#backBtn').onclick = () => { if (history.length > 1 && location.hash) history.back(); else location.hash = ''; };
-$('#speakDetail').onclick = e => speak(detailSpeech, e.currentTarget);
+$('#speakDetail').onclick = e => speak(detailSpeech, e.currentTarget, 'en-GB');
+$('#homeLink').onclick = e => {
+  e.preventDefault();
+  if (location.hash) location.hash = ''; else route();
+  window.scrollTo(0, 0);
+};
+// a section asked to be reloaded (e.g. you starred a bus stop)
+window.addEventListener('mymk4u:reload', async e => {
+  const s = byId[e.detail.id]; if (!s) return;
+  const y = window.scrollY;
+  delete state.data[s.id];
+  await load(s);
+  if (location.hash === '#/' + s.id) { route(); window.scrollTo(0, y); }
+  if (e.detail.message) announce(e.detail.message);
+});
 
 // ---------- area picker ----------
-function areaLabel() { $('#areaName').textContent = state.area ? (state.area.gps ? `Near ${state.area.name}` : state.area.name) : 'Choose your area'; }
+function areaLabel() { $('#areaName').textContent = state.area ? (state.area.gps ? t('nearArea', { name: state.area.name }) : state.area.name) : t('chooseArea'); }
 function setArea(a) {
   state.area = a; store.set('area', a); areaLabel();
-  renderTiles(); updateBanner();
+  renderTiles(); renderToday();
   // sections that depend on where you are (e.g. nearest bus stops) need fresh data
   SECTIONS.filter(x => x.dependsOnArea).forEach(x => { delete state.data[x.id]; load(x).then(() => { if (location.hash === '#/' + x.id) route(); }); });
   if (location.hash) route();
@@ -327,23 +387,23 @@ $('#areaList').addEventListener('click', e => {
   $('#areaDialog').close();
 });
 $('#gpsBtn').onclick = () => {
-  if (!navigator.geolocation) { $('#gpsMsg').textContent = 'Your browser can’t share location. Please choose your area instead.'; return; }
-  $('#gpsMsg').textContent = 'Finding you…';
+  if (!navigator.geolocation) { $('#gpsMsg').textContent = t('noGeo'); return; }
+  $('#gpsMsg').textContent = t('finding');
   navigator.geolocation.getCurrentPosition(p => {
     const { latitude: lat, longitude: lon } = p.coords;
     const inside = state.areas.find(a => a.poly && insidePoly(lat, lon, a.poly));
     const nearest = inside || state.areas.slice().sort((a, b) => miles({ lat, lon }, a) - miles({ lat, lon }, b))[0] || DEFAULT_AREA;
     const far = miles({ lat, lon }, nearest) > 10;
-    if (far) { $('#gpsMsg').textContent = 'You seem to be outside Milton Keynes. Please choose an area instead.'; return; }
+    if (far) { $('#gpsMsg').textContent = t('outside'); return; }
     setArea({ id: nearest.id, name: nearest.name, lat, lon, gps: true });
     $('#areaDialog').close();
-  }, () => { $('#gpsMsg').textContent = 'We couldn’t get your location. Please choose your area instead.'; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }, () => { $('#gpsMsg').textContent = t('geoFail'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
 };
 
 // ---------- loading ----------
 async function load(s) {
   try { state.data[s.id] = s.load ? await s.load(ctx()) : await loadData(s.file); } catch (e) { state.data[s.id] = e; }
-  fillTile(s.id); updateBanner();
+  fillTile(s.id); renderToday();
 }
 async function loadAll() {
   await Promise.all(SECTIONS.map(load));
@@ -351,6 +411,7 @@ async function loadAll() {
 }
 
 applyDisplay();
+applyLanguage();
 areaLabel();
 renderTiles();
 loadData('neighbourhoods.json').then(d => { state.areas = d.neighbourhoods || []; if (!state.area) openAreas(); }).catch(() => { if (!state.area) openAreas(); });

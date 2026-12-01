@@ -30,8 +30,8 @@ body {
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
-.skip { position: absolute; left: -999px; top: 0; background: var(--card); padding: .5rem 1rem; z-index: 50; }
-.skip:focus { left: .5rem; }
+.skip { position: absolute; inset-inline-start: .5rem; top: 0; transform: translateY(-150%); background: var(--card); padding: .5rem 1rem; z-index: 50; }
+.skip:focus { transform: none; }
 .hint { color: var(--muted); margin: .25rem 0 .75rem; }
 
 /* Top bar */
@@ -61,6 +61,9 @@ html.contrast .tool[aria-pressed="true"] { color: #000; }
   .area-btn { grid-column: 1 / -1; grid-row: 2; min-height: 44px; }
   #areaName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .area-btn { overflow: hidden; }
+  /* language: just the globe on phones; the real select sits invisibly on top of it */
+  .lang-tool { width: 48px; padding: 0; justify-content: center; }
+  .lang-tool select { position: absolute; inset: 0; width: 100%; max-width: none; opacity: 0; }
 }
 
 .banner {
@@ -207,3 +210,49 @@ html.contrast .primary { color: #000; }
 .site-foot { max-width: 1100px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .85rem; }
 .leaflet-container { font: inherit; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Logo link */
+a.brand:hover .brand-name { text-decoration: underline; }
+
+/* Language picker (sits with the other display tools) */
+.lang-tool { position: relative; padding: 0 .4rem 0 .6rem; gap: .2rem; }
+.lang-tool select { border: 0; background: transparent; font: inherit; font-weight: 700; font-size: .85rem; color: inherit; min-height: 44px; max-width: 7.5rem; cursor: pointer; }
+.lang-tool select:focus-visible { outline: 3px solid var(--focus); }
+html.contrast .lang-tool select option { color: #000; }
+
+/* Today in MK: one traffic light + drop-down */
+.today { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin: 0 0 1rem; }
+.today.good { border-color: var(--good); } .today.warn { border-color: var(--warn); } .today.bad { border-color: var(--bad); }
+.today summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .9rem; padding: .7rem .9rem; min-height: 56px; }
+.today summary::-webkit-details-marker { display: none; }
+.today summary::after { content: "▾"; font-size: 1.2rem; color: var(--muted); }
+.today[open] summary::after { content: "▴"; }
+.light { flex: none; display: flex; flex-direction: column; gap: 3px; background: #1d2b27; padding: 5px 6px; border-radius: 10px; }
+.light i { display: block; width: 14px; height: 14px; border-radius: 50%; background: #3c4a46; }
+.today.bad .light .r { background: #ff4d40; box-shadow: 0 0 8px #ff4d40; }
+.today.warn .light .a { background: #ffb020; box-shadow: 0 0 8px #ffb020; }
+.today.good .light .g { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+.today-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.today-title { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.today-text b { font-size: 1.2rem; }
+.today-text small { color: var(--muted); }
+.today-list { list-style: none; margin: 0; padding: 0 .6rem .6rem; }
+.today-list button { width: 100%; display: flex; align-items: center; gap: .6rem; text-align: start; background: var(--bg); border: 0; border-radius: 12px; padding: .6rem .75rem; margin-top: .4rem; min-height: 48px; font-weight: 600; }
+.today-list .grow { flex: 1; }
+.dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.good { background: var(--good); }
+
+/* Favourite bus stops */
+.stop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.star { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 1.5rem; line-height: 1; color: #b88a00; }
+.star[aria-pressed="true"] { background: #fff4cc; border-color: #e0b400; }
+html.contrast .star { color: var(--ink); } html.contrast .star[aria-pressed="true"] { background: #000; border-color: var(--warn); color: var(--warn); }
+.panel.fav { border: 2px solid #e0b400; }
+.search { width: 100%; min-height: 52px; border: 1px solid var(--line); border-radius: 12px; padding: 0 1rem; font: inherit; background: var(--bg); color: var(--ink); margin-bottom: .5rem; }
+.list li .star { margin-inline-start: auto; }
+ul.plain { margin: 0; padding-inline-start: 1.2rem; } ul.plain li { margin: .35rem 0; }
+
+/* Right-to-left (Urdu) */
+html[dir="rtl"] .scroll-btn.left { left: auto; right: -10px; } html[dir="rtl"] .scroll-btn.right { right: auto; left: -10px; }
+html[dir="rtl"] .tile-open, html[dir="rtl"] .area-btn { text-align: right; }
+html[dir="rtl"] .tip { border-left: 0; border-right: 6px solid var(--brand); }
+html[dir="rtl"] .today-list button span[aria-hidden="true"]:last-child { transform: scaleX(-1); }

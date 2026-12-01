@@ -92,6 +92,13 @@ export default {
       };
     }
     const moving = (d.vehicles || []).filter(v => miles(ctx.pos, v) <= 1).length;
+    const fav = d.favStops?.[0];
+    if (fav) return {
+      icon: '🚌',
+      main: d.gaps.length ? t('b_moving', { n: moving }) : t('b_none'),
+      sub: `⭐ ${fav.name}${d.gaps.length ? ` · ${t('b_todayGaps')}` : ''}`,
+      speech: `No buses are due soon at your stop, ${fav.name}.${d.gaps.length ? ' Some timetables are missing today.' : ''}`,
+    };
     return {
       icon: '🚌',
       main: d.gaps.length ? t('b_moving', { n: moving }) : t('b_none'),
