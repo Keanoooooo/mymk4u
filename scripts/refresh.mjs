@@ -339,6 +339,111 @@ async function carParks() {
   return { source: 'OpenStreetMap contributors (car park locations and details)', parks };
 }
 
+// ---------- Bikes & scooters: Lime (BT Data Exchange) + Santander Cycles MK (nextbike) ----------
+const LIME = '9bb8f67e-7060-476e-8341-89f3b7109223'; // Lime Scooters - MK: stream 1 = vehicles (GBFS free_bike_status)
+const LIME_BIKE_TYPE = '3';
+const inBox = v => v.lon >= BBOX[0] && v.lon <= BBOX[2] && v.lat >= BBOX[1] && v.lat <= BBOX[3];
+async function bikes() {
+  const s = await dxLatest(LIME, 1, 'dx_lime.json');
+  dxLatest(LIME, 5, 'dx_lime_status.json').catch(() => null); // sample kept for the team (vehicle type breakdown)
+  let v = s.value;
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { /* leave */ } }
+  const arr = Array.isArray(v) ? v : (v?.data?.bikes || v?.bikes || v?.data?.vehicles || v?.vehicles || []);
+  if (!arr.length) throw new Error('Lime feed returned no vehicles');
+  const kinds = {};
+  const vehicles = arr.map(b => {
+    const kind = String(b.vehicle_type_id ?? b.vehicle_type ?? b.type ?? '');
+    // Lime vehicle types (same in every Lime GBFS feed): 1-2 = e-scooter, 3 = e-bike, 4 = pedal bike
+    kinds[kind] = (kinds[kind] || 0) + 1;
+    const range = Number(b.current_range_meters ?? b.range_m);
+    return {
+      lat: +Number(b.lat).toFixed(5), lon: +Number(b.lon).toFixed(5),
+      kind: /bike/i.test(kind) || kind === LIME_BIKE_TYPE ? 'bike' : 'scooter',
+      miles: Number.isFinite(range) ? Math.round(range / 1609) : null,
+      usable: ![b.is_disabled, b.is_reserved, b.disabled, b.reserved].some(x => x === true || x === 1),
+    };
+  }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon) && inBox(x) && x.usable)
+    .map(({ usable, ...x }) => x);
+
+  // Santander Cycles MK runs on nextbike. Their live feed still lists the MK scheme; record whatever it has.
+  let docks = [], santander = 'no-data';
+  try {
+    const r = await get('https://maps.nextbike.net/maps/nextbike-live.json?domains=ku', {}, 30000);
+    const j = JSON.parse(r.text);
+    const places = (j.countries || []).flatMap(c => (c.cities || []).flatMap(ci => ci.places || []));
+    docks = places.filter(p => !p.bike && Number.isFinite(p.lat)).map(p => ({
+      name: p.name, lat: p.lat, lon: p.lng, bikes: p.bikes_available_to_rent ?? p.bikes ?? 0, racks: p.bike_racks ?? null,
+    })).filter(inBox);
+    santander = docks.length ? 'ok' : 'listed-but-empty';
+  } catch (e) { santander = 'error: ' + e.message; }
+  return { source: 'BT Data Exchange: Lime Scooters - MK; nextbike (Santander Cycles MK)', sourceTime: s.eventTime,
+           vehicles, kinds, docks, santander };
+}
+
+// ---------- Stale-feed record (for the presentation; not shown in the app) ----------
+// Every run adds one row per source to health/checks.csv and rewrites health/summary.csv.
+const CHECKS = [
+  ['Data Exchange: weather now', 'weather.json', d => d.current?.eventTime, 120],
+  ['Data Exchange: 5-day forecast', 'weather.json', d => d.forecast?.eventTime, 360],
+  ['Data Exchange: air quality', 'weather.json', d => d.air?.eventTime, 120],
+  ['Data Exchange: UV now', 'weather.json', d => d.uv?.eventTime, 120],
+  ['Data Exchange: UV forecast', 'weather.json', d => d.uvForecast?.eventTime, 1440],
+  ['Data Exchange: Lime scooters', 'bikes.json', d => d.sourceTime, 15],
+  ['Open-Meteo: hourly forecast', 'weather.json', d => d.hourly?.fetchedAt, 180],
+  ['Bus Open Data: live positions', 'buses.json', d => d.sourceTime, 15],
+  ['Bus Open Data: timetable for today', 'bus/dates.json', d => (d.dates || []).some(x => x.date === londonDate(0) && x.trips > 0) ? d.fetchedAt : null, 36 * 60],
+  ['National Highways: closures', 'traffic.json', d => d.sourceTime || d.fetchedAt, 60],
+  ['Open Charge Map: chargers', 'chargers.json', d => d.fetchedAt, 7 * 24 * 60],
+  ['nextbike: Santander Cycles MK docks', 'bikes.json', d => (d.docks || []).length ? d.fetchedAt : null, 15],
+];
+function londonDate(addDays) {
+  const d = new Date(now.getTime() + addDays * 864e5);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).replace(/-/g, '');
+}
+const csvCell = x => /[",\n]/.test(String(x ?? '')) ? `"${String(x).replace(/"/g, '""')}"` : String(x ?? '');
+async function recordHealth() {
+  await fs.mkdir(path.join(OUT, 'health'), { recursive: true });
+  const rows = [];
+  for (const [name, file, pick, limit] of CHECKS) {
+    const d = await readJson(file);
+    let status, age = '', detail = '';
+    const t = d ? pick(d) : null;
+    if (!d) status = 'missing';
+    else if (!t) { status = 'missing'; detail = d.lastError || 'no data in this part of the feed'; }
+    else {
+      age = Math.round((now - Date.parse(t)) / 60000);
+      status = age <= limit ? 'fresh' : 'stale';
+      if (d.lastErrorAt === now.toISOString()) { status = 'error'; detail = d.lastError; }
+    }
+    rows.push([now.toISOString(), name, status, age, limit, detail]);
+  }
+  const fileCsv = path.join(OUT, 'health', 'checks.csv');
+  let old = '';
+  try { old = await fs.readFile(fileCsv, 'utf8'); } catch { /* first run */ }
+  const header = 'checked_at,source,status,age_minutes,limit_minutes,detail';
+  const cutoff = now.getTime() - 14 * 864e5; // keep two weeks
+  const kept = old.split('\n').slice(1).filter(l => l && Date.parse(l.slice(0, 24)) >= cutoff);
+  const all = [...kept, ...rows.map(r => r.map(csvCell).join(','))];
+  await fs.writeFile(fileCsv, [header, ...all].join('\n') + '\n');
+
+  // summary per source
+  const by = new Map();
+  for (const line of all) {
+    const m = line.match(/^([^,]+),("(?:[^"]|"")*"|[^,]*),([^,]*),([^,]*)/);
+    if (!m) continue;
+    const [, at, src, status, age] = m;
+    const name = src.replace(/^"|"$/g, '').replace(/""/g, '"');
+    const s = by.get(name) || { checks: 0, fresh: 0, stale: 0, missing: 0, error: 0, first: at, last: at, lastFresh: '', worstAge: 0 };
+    s.checks++; s[status] = (s[status] || 0) + 1; s.last = at;
+    if (status === 'fresh') s.lastFresh = at;
+    if (age !== '') s.worstAge = Math.max(s.worstAge, Number(age));
+    by.set(name, s);
+  }
+  const sum = ['source,checks,fresh_percent,stale,missing,errors,oldest_data_seen_minutes,last_fresh_at,first_check,last_check',
+    ...[...by].map(([n, s]) => [n, s.checks, Math.round(100 * s.fresh / s.checks), s.stale, s.missing, s.error, s.worstAge, s.lastFresh, s.first, s.last].map(csvCell).join(','))];
+  await fs.writeFile(path.join(OUT, 'health', 'summary.csv'), sum.join('\n') + '\n');
+}
+
 // ---------- Neighbourhoods (police.uk boundaries -> picker + centroids) ----------
 const NBHDS = [
   ['N337', 'City Centre & Campbell Park'], ['N434', 'Bradwell & Stantonbury'], ['N435', 'Campbell Park South & Woughton'],
@@ -375,8 +480,10 @@ results.push(await source('buses.json', { maxAgeMin: 15 }, buses));
 await fs.mkdir(path.join(OUT, 'bus'), { recursive: true });
 results.push(await source('bus/live.json', { maxAgeMin: 15 }, busLive));
 results.push(await source('traffic.json', { maxAgeMin: 60 }, traffic));
+results.push(await source('bikes.json', { maxAgeMin: 15 }, bikes));
 if (await isStale('chargers.json', 24 * 60)) results.push(await source('chargers.json', { maxAgeMin: 7 * 24 * 60 }, chargers));
 if (await isStale('carparks.json', 7 * 24 * 60)) results.push(await source('carparks.json', { maxAgeMin: 60 * 24 * 60 }, carParks));
 if (await isStale('neighbourhoods.json', 30 * 24 * 60)) results.push(await source('neighbourhoods.json', { maxAgeMin: 365 * 24 * 60 }, neighbourhoods));
 await writeJson('status.json', { runAt: now.toISOString(), results });
+try { await recordHealth(); } catch (e) { log('health record failed:', e.message); }
 log('done', results.filter(r => r.ok).length + '/' + results.length, 'ok');

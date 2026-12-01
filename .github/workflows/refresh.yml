@@ -1,43 +1,43 @@
 name: Refresh data
+# Each run refreshes every 5 minutes for ~55 minutes, then starts the next run.
+# The schedule below is only a backup to restart the chain if it ever stops.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
   push:
-    branches: [tiles-forecast]
+    branches: [v1.3]
     paths: ['scripts/**', '.github/workflows/refresh.yml']
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: refresh-data
   cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Get previous data
-        run: |
-          mkdir -p out
-          if git fetch --depth 1 origin data 2>/dev/null; then git archive FETCH_HEAD | tar -x -C out; fi
-          ls out
-      - name: Fetch sources
+      - name: Refresh every 5 minutes
         env:
           DATA_EXCHANGE_KEY: ${{ secrets.DATA_EXCHANGE_KEY }}
           BUS_KEY: ${{ secrets.BUS_KEY }}
           NATIONAL_HIGHWAYS_KEY: ${{ secrets.NATIONAL_HIGHWAYS_KEY }}
           CHARGE_KEY: ${{ secrets.CHARGE_KEY }}
-        run: node scripts/refresh.mjs out
-      - name: Publish to the data branch (one commit, replaced each run)
+          GH_TOKEN: ${{ github.token }}
+          # a test push does one quick round; normal runs loop for 55 minutes
+          LOOP_MINUTES: ${{ github.event_name == 'push' && '1' || '55' }}
+        run: bash scripts/loop.sh
+      - name: Start the next run
+        if: always() && github.event_name != 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cd out
-          git init -q -b data
-          git config user.name "mymk4u-bot"
-          git config user.email "mymk4u-bot@users.noreply.github.com"
-          git add -A
-          git commit -qm "Data refresh $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          waiting=$(gh run list -R "$GITHUB_REPOSITORY" --workflow refresh.yml --limit 20 --json status \
+            -q '[.[] | select(.status=="queued" or .status=="pending" or .status=="waiting" or .status=="requested")] | length')
+          if [ "$waiting" = "0" ]; then gh workflow run refresh.yml -R "$GITHUB_REPOSITORY" --ref main; echo "Next run started"; else echo "A run is already waiting"; fi

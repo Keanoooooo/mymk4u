@@ -1,4 +1,6 @@
 // Shared helpers for every section.
+import { t } from './i18n.js';
+const tr = t; // `t` is shadowed by a local name in freshness()
 
 // Where the refresher publishes data (the "data" branch of this repo).
 export const DATA_BASE = 'https://raw.githubusercontent.com/Keanoooooo/mymk4u/data/';
@@ -26,7 +28,7 @@ export function miles(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-export const fmtMiles = m => (m < 0.1 ? 'under 0.1 mi' : m < 10 ? `${m.toFixed(1)} mi` : `${Math.round(m)} mi`);
+export const fmtMiles = m => (m < 0.1 ? t('under01') : m < 10 ? `${m.toFixed(1)} mi` : `${Math.round(m)} mi`);
 
 const TZ = 'Europe/London';
 export const time = d => new Date(d).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).replace(':00', '').replace(' ', '');
@@ -39,11 +41,11 @@ export const dayKey = d => new Date(d).toLocaleDateString('en-CA', { timeZone: T
 
 export function ago(d) {
   const mins = Math.round((Date.now() - new Date(d)) / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return t('justNow');
+  if (mins < 60) return t('minAgo', { n: mins });
   const h = Math.round(mins / 60);
-  if (h < 48) return `${h} hour${h === 1 ? '' : 's'} ago`;
-  return `${Math.round(h / 24)} days ago`;
+  if (h < 48) return t('hoursAgo', { n: h });
+  return t('daysAgo', { n: Math.round(h / 24) });
 }
 export const minutesOld = d => (Date.now() - new Date(d)) / 60000;
 
@@ -51,12 +53,12 @@ export const minutesOld = d => (Date.now() - new Date(d)) / 60000;
 // Uses the source's own timestamp when it has one, else when we fetched it.
 export function freshness(file, sourceTime) {
   const t = sourceTime || file?.fetchedAt;
-  if (!file || !file.ok || !t) return { ok: false, reason: 'This information is not available right now.' };
+  if (!file || !file.ok || !t) return { ok: false, reason: tr('notAvailable') };
   const age = minutesOld(t);
   const fetchedAge = minutesOld(file.fetchedAt);
   const max = file.maxAgeMin || 60;
   if (age > max || fetchedAge > max) {
-    return { ok: false, time: t, reason: `Paused: last update ${ago(t)}. We only show data that is up to date.` };
+    return { ok: false, time: t, reason: tr('pausedReason', { ago: ago(t) }) };
   }
   return { ok: true, time: t };
 }

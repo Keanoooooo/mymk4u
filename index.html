@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MyMK4U – Milton Keynes at a glance</title>
-  <meta name="description" content="Weather, buses, traffic, parking and EV chargers for your part of Milton Keynes, using only trusted, up-to-date data.">
+  <meta name="description" content="Weather, buses, traffic, parking, EV chargers, bikes and scooters for your part of Milton Keynes, using only trusted, up-to-date data.">
   <meta name="theme-color" content="#2f6f5e">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -13,20 +13,22 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
   <header class="topbar">
-    <div class="brand">
+    <a class="brand" href="#" id="homeLink" aria-label="MyMK4U home" data-i18n-label="home">
       <img src="icons/icon.svg" alt="" width="36" height="36">
       <span class="brand-name">MyMK4U</span>
-    </div>
+    </a>
     <button id="areaBtn" class="area-btn" aria-haspopup="dialog">
-      <span class="area-label">Area</span>
+      <span class="area-label" data-i18n="area">Area</span>
       <span id="areaName">Choose your area</span> <span aria-hidden="true">▾</span>
     </button>
     <div class="tools" role="group" aria-label="Display options">
-      <button id="textBtn" class="tool" aria-pressed="false" title="Bigger text"><span aria-hidden="true">A+</span><span class="tool-label">Bigger text</span></button>
-      <button id="contrastBtn" class="tool" aria-pressed="false" title="High contrast"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="tool-label">High contrast</span></button>
+      <button id="textBtn" class="tool" aria-pressed="false" title="Bigger text" data-i18n-title="bigText"><span aria-hidden="true" dir="ltr">A+</span><span class="tool-label" data-i18n="bigText">Bigger text</span></button>
+      <button id="contrastBtn" class="tool" aria-pressed="false" title="High contrast" data-i18n-title="contrast"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="tool-label" data-i18n="contrast">High contrast</span></button>
+      <label class="tool lang-tool" title="Language" data-i18n-title="language"><span aria-hidden="true">🌐</span><span class="sr-only" data-i18n="language">Language</span>
+        <select id="langSelect"></select></label>
     </div>
   </header>
 
@@ -36,26 +38,28 @@
     <!-- Home screen -->
     <section id="home" aria-labelledby="homeTitle">
       <div class="home-head">
-        <h1 id="homeTitle">Your MK today</h1>
+        <h1 id="homeTitle" data-i18n="homeTitle">Your MK today</h1>
         <button id="editBtn" class="link-btn" aria-pressed="false">Edit my screen</button>
       </div>
-      <p id="editHelp" class="hint" hidden>Drag a section to move it. Tap "✕ Hide" to remove it from your screen. Tap "Done" when finished.</p>
+      <p id="editHelp" class="hint" hidden data-i18n="editHelp">Drag a section to move it. Tap "✕ Hide" to remove it from your screen. Tap "Done" when finished.</p>
       <p id="editLive" class="sr-only" aria-live="assertive"></p>
+      <details id="today" class="today" hidden></details>
       <ul id="tiles" class="tiles"></ul>
       <section id="hiddenTray" class="panel tray" hidden aria-labelledby="hiddenTitle">
-        <h2 id="hiddenTitle">Hidden sections</h2>
+        <h2 id="hiddenTitle" data-i18n="hiddenTitle">Hidden sections</h2>
         <ul id="hiddenList" class="tray-list"></ul>
       </section>
-      <p class="footnote">MyMK4U only shows data that is live or the latest official figure. If a source stops updating, its section hides and tells you why.</p>
+      <p class="footnote" data-i18n="footnote">MyMK4U only shows data that is live or the latest official figure. If a source stops updating, its section hides and tells you why.</p>
     </section>
 
     <!-- Detail screen -->
     <section id="detail" class="detail" hidden aria-labelledby="detailTitle">
       <div class="detail-head">
-        <button id="backBtn" class="back-btn"><span aria-hidden="true">‹</span> Back</button>
+        <button id="backBtn" class="back-btn"><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
         <h1 id="detailTitle"></h1>
         <button id="speakDetail" class="speak" aria-label="Read this page aloud"><span aria-hidden="true">🔊</span></button>
       </div>
+      <p id="englishNote" class="hint" hidden data-i18n="englishOnly"></p>
       <div id="detailBody"></div>
     </section>
   </main>
@@ -63,18 +67,18 @@
   <!-- Area picker -->
   <dialog id="areaDialog" aria-labelledby="areaTitle">
     <form method="dialog" class="dialog-inner">
-      <h2 id="areaTitle">Where are you?</h2>
-      <p class="hint">We use this to show what's near you. It stays on this device.</p>
-      <button type="button" id="gpsBtn" class="primary wide">📍 Use my location</button>
+      <h2 id="areaTitle" data-i18n="whereTitle">Where are you?</h2>
+      <p class="hint" data-i18n="whereHint">We use this to show what's near you. It stays on this device.</p>
+      <button type="button" id="gpsBtn" class="primary wide" data-i18n="useLocation">📍 Use my location</button>
       <p id="gpsMsg" class="hint" role="status"></p>
-      <p class="or">or choose your area</p>
+      <p class="or" data-i18n="orChoose">or choose your area</p>
       <ul id="areaList" class="area-list"></ul>
-      <button value="cancel" class="link-btn">Close</button>
+      <button value="cancel" class="link-btn" data-i18n="close">Close</button>
     </form>
   </dialog>
 
   <footer class="site-foot">
-    <p>Made by a student team for the MK Smart City hackathon, December 2026. Data from BT Data Exchange, Department for Transport, National Highways, Open Charge Map, OpenStreetMap and police.uk (area boundaries).</p>
+    <p>Made by a student team for the MK Smart City hackathon, December 2026. Data from BT Data Exchange (including Lime), Department for Transport, National Highways, Open Charge Map, OpenStreetMap, Open-Meteo and police.uk (area boundaries).</p>
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

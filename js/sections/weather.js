@@ -1,4 +1,5 @@
 // Weather, with UV and air quality dropdowns. Data: BT Data Exchange (Open Weather - MK, UV Index - MK).
+import { t, lang } from '../i18n.js';
 import { esc, hourOnly, dayName, dayKey, time, freshness, sourceLine } from '../util.js';
 
 const ICONS = { '01d': '☀️', '01n': '🌙', '02d': '⛅', '02n': '☁️', '03d': '☁️', '03n': '☁️', '04d': '☁️', '04n': '☁️',
@@ -39,8 +40,12 @@ function tipFor(cur, list, hourly) {
   return 'Dry for the next few hours: a good time to get out.';
 }
 
+// Translated condition word from the OpenWeather icon code (used outside English)
+const COND = { '01': 'c_clear', '02': 'c_partly', '03': 'c_cloudy', '04': 'c_cloudy', '09': 'c_showers', '10': 'c_rain', '11': 'c_thunder', '13': 'c_snow', '50': 'c_mist' };
+const condWord = w => lang() === 'en' ? cap(w?.description) : t(COND[(w?.icon || '').slice(0, 2)] || 'c_cloudy');
+
 export default {
-  id: 'weather', title: 'Weather', icon: '🌤️', file: 'weather.json',
+  id: 'weather', get title() { return t('s_weather'); }, icon: '🌤️', file: 'weather.json',
 
   status(d) { return freshness(d, d?.current?.eventTime); },
 
@@ -49,10 +54,32 @@ export default {
     const air = a ? AQI[a.aqi] : null;
     return {
       icon: icon(c.weather),
-      main: `${deg(c.temp)} · ${cap(c.weather?.description)}`,
-      sub: air ? `Air: ${air.word} ${air.face}` : `Feels like ${deg(c.feels_like)}`,
+      main: `${deg(c.temp)} · ${condWord(c.weather)}`,
+      sub: air ? `${t('airIs', { word: t('aq' + a.aqi) })} ${air.face}` : t('feelsLike', { t: deg(c.feels_like) }),
       speech: `Weather in Milton Keynes: ${Math.round(c.temp)} degrees and ${tidy(c.weather?.description)}. ${air ? `Air quality is ${air.word}.` : ''}`,
     };
+  },
+
+  // Lines for "Today in MK": [{level: good|warn|bad, text}]
+  today(d) {
+    const c = d.current?.value, a = d.air?.value, out = [];
+    if (!c) return out;
+    if (a && a.aqi >= 4) out.push({ level: 'bad', text: t('w_airPoor') });
+    else if (a && a.aqi === 3) out.push({ level: 'warn', text: t('w_airMod') });
+    if (c.temp <= 1) out.push({ level: 'warn', text: t('w_freezing') });
+    const hrs = (d.hourly?.hours || []).filter(h => Date.parse(h.time) > Date.now() - 3600e3).slice(0, 9);
+    const gust = Math.max(0, c.wind?.gust || 0, ...hrs.map(h => h.gust || 0), ...((d.forecast?.value?.list || []).slice(0, 3).map(h => h.wind?.gust || 0)));
+    if (gust >= 22) out.push({ level: 'bad', text: t('w_windy', { n: mph(gust) }) });
+    else if (gust >= 15) out.push({ level: 'warn', text: t('w_windy', { n: mph(gust) }) });
+    const wetNow = /rain|drizzle|thunder/i.test(c.weather?.main || '');
+    const wet = hrs.find(h => (h.pop ?? 0) >= 50 || (h.rain ?? 0) >= 0.3);
+    const uvPeak = Math.max(0, d.uv?.value?.uvi || 0, ...((d.uvForecast?.value?.forecast || []).filter(f => dayKey(f.timestamp) === dayKey(Date.now())).map(f => f.uvi || 0)));
+    if (uvPeak >= 6) out.push({ level: 'warn', text: t('w_uvHigh') });
+    const now = `${condWord(c.weather)}, ${deg(c.temp)}`;
+    if (wetNow) out.unshift({ level: 'warn', text: `${now} · ${t('w_rainNow')}` });
+    else if (wet) out.unshift({ level: 'warn', text: `${now} · ${t('w_rainFrom', { time: hourOnly(wet.time) })}` });
+    else out.unshift({ level: 'good', text: `${now} · ${t('w_dry')}` });
+    return out;
   },
 
   banner(d) {

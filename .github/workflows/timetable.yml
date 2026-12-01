@@ -1,15 +1,12 @@
 name: Build bus timetables
+# Timetables are now built automatically by the refresh loop when tomorrow's are missing.
+# This workflow is kept for running a rebuild by hand.
 on:
-  schedule:
-    - cron: '17 2 * * *'   # daily, early morning
   workflow_dispatch:
-  push:
-    branches: [bus-times]
-    paths: ['scripts/timetable.py', '.github/workflows/timetable.yml']
 permissions:
   contents: write
 concurrency:
-  group: refresh-data
+  group: timetable
   cancel-in-progress: false
 jobs:
   timetable:
