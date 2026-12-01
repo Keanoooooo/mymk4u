@@ -176,7 +176,7 @@ async function busLive() {
     const seen = Date.parse(v.recordedAt) / 1000 - tt.base;
     let delay = Math.round(seen - sched);
     if (best.i === 0 && best.f < 0.05 && delay < 0) delay = 0; // waiting at the first stop
-    if (delay < -900 || delay > 5400) continue; // implausible: ignore
+    if (delay < -300 || delay > 5400) { offRoute++; continue; } // over 5 min early or 90 min late: probably a wrong match
     // index in the full call list of the last stop passed
     const passedStop = pts[best.i][0];
     const passed = trip.calls.findIndex(c => c[0] === passedStop);

@@ -205,6 +205,8 @@ function areaLabel() { $('#areaName').textContent = state.area ? (state.area.gps
 function setArea(a) {
   state.area = a; store.set('area', a); areaLabel();
   renderTiles(); updateBanner();
+  // sections that depend on where you are (e.g. nearest bus stops) need fresh data
+  SECTIONS.filter(x => x.dependsOnArea).forEach(x => { delete state.data[x.id]; load(x).then(() => { if (location.hash === '#/' + x.id) route(); }); });
   if (location.hash) route();
 }
 function insidePoly(lat, lon, poly) {
@@ -246,7 +248,7 @@ $('#gpsBtn').onclick = () => {
 
 // ---------- loading ----------
 async function load(s) {
-  try { state.data[s.id] = await loadData(s.file); } catch (e) { state.data[s.id] = e; }
+  try { state.data[s.id] = s.load ? await s.load(ctx()) : await loadData(s.file); } catch (e) { state.data[s.id] = e; }
   fillTile(s.id); updateBanner();
 }
 async function loadAll() {

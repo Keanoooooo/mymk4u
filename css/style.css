@@ -108,6 +108,7 @@ html.contrast .link-btn { color: var(--ink); }
 .editing .edit-row { display: flex; }
 .editing .tile-open { pointer-events: none; }
 .edit-row button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--brand-soft); font-weight: 700; padding: 0 .8rem; }
+.meta { color: var(--muted); margin: -.25rem 0 .25rem; }
 .footnote { color: var(--muted); font-size: .9rem; margin-top: 1.25rem; }
 
 /* Detail */
