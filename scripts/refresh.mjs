@@ -135,8 +135,12 @@ async function busLive() {
   const key = londonDateKey(now);
   const tt = await readJson(`bus/trips-${key}.json`);
   if (!tt) throw new Error(`No timetable built for ${key} yet`);
-  const index = new Map();
-  tt.trips.forEach((t, i) => index.set(`${t.origin}|${t.start}`, i));
+  // index every (stop, time) on every journey, plus journeys by route
+  const index = new Map(), byLine = new Map();
+  tt.trips.forEach((t, i) => {
+    t.calls.forEach(c => { const k = `${c[0]}|${c[1]}`; if (!index.has(k)) index.set(k, []); index.get(k).push(i); });
+    const L = String(t.line).toUpperCase(); if (!byLine.has(L)) byLine.set(L, []); byLine.get(L).push(i);
+  });
   const proj = (lat, lon) => [lon * Math.cos(lat * Math.PI / 180) * 111320, lat * 110540];
   const out = {};
   let matched = 0, tried = 0, offRoute = 0;
@@ -144,20 +148,29 @@ async function busLive() {
     if (!v.originRef || !v.originAimed || !v.recordedAt) continue;
     tried++;
     const startSec = Math.round((Date.parse(v.originAimed) / 1000) - tt.base);
-    let idx = index.get(`${v.originRef}|${startSec}`);
-    if (idx === undefined) idx = index.get(`${v.originRef}|${startSec + 86400}`);
-    if (idx === undefined) continue;
-    const trip = tt.trips[idx];
-    const pts = trip.calls.filter(c => c[2] != null);
+    const line = String(v.line || '').toUpperCase();
+    const sameLine = i => String(tt.trips[i].line).toUpperCase() === line;
+    // 1) the operator's start stop + time appears on a journey of the same route
+    let cands = [...(index.get(`${v.originRef}|${startSec}`) || []), ...(index.get(`${v.originRef}|${startSec + 86400}`) || [])].filter(sameLine);
+    // 2) fallback: same route, journey starting within 2 minutes of the stated start
+    if (!cands.length) cands = (byLine.get(line) || []).filter(i => Math.abs(tt.trips[i].start - startSec) <= 120);
+    if (!cands.length) continue;
     const [px, py] = proj(v.lat, v.lon);
-    let best = { d: Infinity, i: 0, f: 0 };
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const [ax, ay] = proj(pts[i][2], pts[i][3]), [bx, by] = proj(pts[i + 1][2], pts[i + 1][3]);
-      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
-      const f = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
-      const d = Math.hypot(px - (ax + f * dx), py - (ay + f * dy));
-      if (d < best.d) best = { d, i, f };
-    }
+    const fit = idx => {
+      const pts = tt.trips[idx].calls.filter(c => c[2] != null);
+      let best = { d: Infinity, i: 0, f: 0, pts };
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [ax, ay] = proj(pts[i][2], pts[i][3]), [bx, by] = proj(pts[i + 1][2], pts[i + 1][3]);
+        const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+        const f = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+        const d = Math.hypot(px - (ax + f * dx), py - (ay + f * dy));
+        if (d < best.d) best = { d, i, f, pts };
+      }
+      return best;
+    };
+    let idx = cands[0], best = fit(idx);
+    for (const c of cands.slice(1)) { const b = fit(c); if (b.d < best.d) { best = b; idx = c; } }
+    const trip = tt.trips[idx], pts = best.pts;
     if (best.d > 600) { offRoute++; continue; } // too far from the route: don't trust the match
     const sched = pts[best.i][1] + best.f * (pts[best.i + 1][1] - pts[best.i][1]);
     const seen = Date.parse(v.recordedAt) / 1000 - tt.base;
