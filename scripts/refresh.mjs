@@ -124,71 +124,71 @@ async function buses() {
            totalReported: vehicles.length, vehicles: fresh };
 }
 
-// ---------- National Highways road and lane closures ----------
-async function traffic() {
-  const r = await get('https://api.data.nationalhighways.co.uk/roads/v2.0/closures',
-    { headers: { 'Ocp-Apim-Subscription-Key': env.NATIONAL_HIGHWAYS_KEY || '', 'X-Response-MediaType': 'application/json' } }, 90000);
+// ---------- National Highways road and lane closures (DATEX II v3 JSON) ----------
+async function nhPage(url) {
+  const r = await get(url, { headers: { 'Ocp-Apim-Subscription-Key': env.NATIONAL_HIGHWAYS_KEY || '', 'X-Response-MediaType': 'application/json' } }, 90000);
   if (r.status !== 200) throw new Error(`National Highways HTTP ${r.status}`);
-  await saveRaw('nh_closures_sample.json', r.text);
-  let j; try { j = JSON.parse(r.text); } catch { throw new Error('National Highways: response was not JSON'); }
-  // Shape is DATEX II-like; walk the whole object and pick out anything with a location in MK.
-  const items = [];
-  const seen = new Set();
-  const inBox = (lat, lon) => lon >= BBOX[0] && lon <= BBOX[2] && lat >= BBOX[1] && lat <= BBOX[3];
-  const findCoords = o => {
-    const out = [];
-    const walk = (x, depth) => {
-      if (!x || depth > 12 || out.length > 50) return;
-      if (Array.isArray(x)) { x.forEach(y => walk(y, depth + 1)); return; }
-      if (typeof x === 'object') {
-        const lat = x.latitude ?? x.lat, lon = x.longitude ?? x.lon ?? x.lng;
-        if (typeof lat === 'number' && typeof lon === 'number') out.push([lat, lon]);
-        if (Array.isArray(x.coordinates) && typeof x.coordinates[0] === 'number') out.push([x.coordinates[1], x.coordinates[0]]);
-        Object.values(x).forEach(y => walk(y, depth + 1));
-      }
-    };
-    walk(o, 0);
-    return out;
-  };
-  const texts = o => {
-    const out = [];
-    const walk = (x, k, depth) => {
-      if (!x || depth > 10) return;
-      if (typeof x === 'string' && x.length > 3 && x.length < 400 && /comment|description|cause|name|road|type|status|management|value/i.test(k || '')) out.push([k, x]);
-      else if (Array.isArray(x)) x.forEach(y => walk(y, k, depth + 1));
-      else if (typeof x === 'object') Object.entries(x).forEach(([kk, y]) => walk(y, kk, depth + 1));
-    };
-    walk(o, '', 0);
-    return out;
-  };
-  const times = o => {
-    const out = [];
-    const walk = (x, k, depth) => {
-      if (!x || depth > 10) return;
-      if (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(x)) out.push([k, x]);
-      else if (Array.isArray(x)) x.forEach(y => walk(y, k, depth + 1));
-      else if (typeof x === 'object') Object.entries(x).forEach(([kk, y]) => walk(y, kk, depth + 1));
-    };
-    walk(o, '', 0);
-    return out;
-  };
-  // candidate records = objects in the biggest array found in the response
-  let biggest = [];
-  const findArrays = (x, depth) => {
-    if (!x || depth > 6) return;
-    if (Array.isArray(x)) { if (x.length > biggest.length && typeof x[0] === 'object') biggest = x; x.slice(0, 3).forEach(y => findArrays(y, depth + 1)); return; }
-    if (typeof x === 'object') Object.values(x).forEach(y => findArrays(y, depth + 1));
-  };
-  findArrays(j, 0);
-  for (const rec of biggest) {
-    const coords = findCoords(rec);
-    const hit = coords.find(([la, lo]) => inBox(la, lo));
-    if (!hit) continue;
-    const id = rec.id || rec.situationRecordId || JSON.stringify(hit);
-    if (seen.has(id)) continue; seen.add(id);
-    items.push({ id: String(id).slice(0, 80), lat: hit[0], lon: hit[1], text: texts(rec).slice(0, 12), times: times(rec).slice(0, 8) });
+  return r.text;
+}
+async function traffic() {
+  const base = 'https://api.data.nationalhighways.co.uk/roads/v2.0/closures';
+  const first = await nhPage(base);
+  await saveRaw('nh_closures_sample.json', first);
+  await saveRaw('nh_closures_tail.txt', first.slice(-3000));
+  const pages = [JSON.parse(first)];
+  // Follow pagination if the API offers it (we look for any "next" style link)
+  for (let i = 0; i < 20; i++) {
+    const last = pages.at(-1);
+    const nextLink = JSON.stringify(last).match(/"(?:next|nextLink|@odata\.nextLink|nextPage)"\s*:\s*"([^"]+)"/);
+    if (!nextLink) break;
+    const u = nextLink[1].startsWith('http') ? nextLink[1] : new URL(nextLink[1], base).toString();
+    pages.push(JSON.parse(await nhPage(u)));
   }
-  return { source: 'National Highways: Road and Lane Closures', recordsInResponse: biggest.length, items };
+  const inBox = (lat, lon) => lon >= BBOX[0] && lon <= BBOX[2] && lat >= BBOX[1] && lat <= BBOX[3];
+  const items = [];
+  let situations = 0;
+  for (const pg of pages) {
+    for (const sit of (pg.D2Payload?.situation || [])) {
+      situations++;
+      for (const wrap of (sit.situationRecord || [])) {
+        const recType = Object.keys(wrap)[0];
+        const rec = wrap[recType] || {};
+        const txt = JSON.stringify(rec.locationReference || {});
+        const coords = [];
+        for (const m of txt.matchAll(/"posList":"([^"]+)"/g)) {
+          const n = m[1].trim().split(/\s+/).map(Number);
+          for (let k = 0; k + 1 < n.length; k += 2) coords.push([n[k], n[k + 1]]);
+        }
+        for (const m of txt.matchAll(/"latitude":(-?[\d.]+),"longitude":(-?[\d.]+)/g)) coords.push([+m[1], +m[2]]);
+        const hit = coords.find(([la, lo]) => inBox(la, lo));
+        if (!hit) continue;
+        const v = rec.validity || {};
+        const spec = v.validityTimeSpecification || {};
+        const start = spec.overallStartTime || null, endT = spec.overallEndTime || null;
+        const status = v.validityStatus || null; // active | suspended | definedByValidityTimeSpec
+        const activeNow = status === 'active' ||
+          (status === 'definedByValidityTimeSpec' && (!start || Date.parse(start) <= now) && (!endT || Date.parse(endT) >= now));
+        const desc = (txt.match(/"locationDescription":"([^"]+)"/) || [])[1] || null;
+        const road = (txt.match(/"roadName":"([^"]+)"/) || [])[1] || null;
+        items.push({
+          id: rec.idG || sit.idG,
+          road, where: desc,
+          comment: (rec.generalPublicComment || []).map(c => c.comment).filter(Boolean).join(' ') || null,
+          cause: rec.cause?.causeType || null,
+          unplanned: rec.source?.sourceIdentification ? !/roadworks|planned/i.test(rec.source.sourceIdentification) : null,
+          sourceType: rec.source?.sourceIdentification || null,
+          kind: recType.replace(/^sit/, ''),
+          status, activeNow, start, end: endT,
+          lat: hit[0], lon: hit[1],
+          line: coords.filter(([la, lo]) => inBox(la, lo)).slice(0, 40),
+          updated: rec.situationRecordVersionTime || sit.situationVersionTime || null,
+        });
+      }
+    }
+  }
+  const pub = pages[0].D2Payload?.publicationTime || null;
+  return { source: 'National Highways: Road and Lane Closures (M1, A5, A421 and other strategic roads)',
+           sourceTime: pub, situationsNationally: situations, pages: pages.length, items };
 }
 
 // ---------- EV chargers (Open Charge Map) ----------
