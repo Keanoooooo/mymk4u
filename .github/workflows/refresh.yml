@@ -4,7 +4,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
-    branches: [app-v1]
+    branches: [app-v1, bus-times]
     paths: ['scripts/**', '.github/workflows/refresh.yml']
 permissions:
   contents: write

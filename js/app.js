@@ -120,7 +120,8 @@ function fillTile(id) {
   li.querySelector('.tile-icon').textContent = g.icon;
   main.textContent = g.main;
   sub.textContent = g.sub;
-  fresh.innerHTML = s.static
+  const label = s.freshLabel && s.freshLabel(d);
+  fresh.innerHTML = label ? `<span class="dot static" aria-hidden="true"></span>${esc(label)}` : s.static
     ? `<span class="dot static" aria-hidden="true"></span>List checked ${esc(ago(st.time))}`
     : `<span class="dot" aria-hidden="true"></span>Live · updated ${esc(ago(st.time))}`;
   li.dataset.speech = g.speech;
@@ -205,6 +206,8 @@ function areaLabel() { $('#areaName').textContent = state.area ? (state.area.gps
 function setArea(a) {
   state.area = a; store.set('area', a); areaLabel();
   renderTiles(); updateBanner();
+  // sections that depend on where you are (e.g. nearest bus stops) need fresh data
+  SECTIONS.filter(x => x.dependsOnArea).forEach(x => { delete state.data[x.id]; load(x).then(() => { if (location.hash === '#/' + x.id) route(); }); });
   if (location.hash) route();
 }
 function insidePoly(lat, lon, poly) {
@@ -246,7 +249,7 @@ $('#gpsBtn').onclick = () => {
 
 // ---------- loading ----------
 async function load(s) {
-  try { state.data[s.id] = await loadData(s.file); } catch (e) { state.data[s.id] = e; }
+  try { state.data[s.id] = s.load ? await s.load(ctx()) : await loadData(s.file); } catch (e) { state.data[s.id] = e; }
   fillTile(s.id); updateBanner();
 }
 async function loadAll() {
