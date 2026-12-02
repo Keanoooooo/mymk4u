@@ -3,7 +3,7 @@ import { t } from '../i18n.js';
 import { esc, miles, fmtMiles, dateMonth, dateLong, freshness, makeMap, sourceLine, directions } from '../util.js';
 
 const maxKw = s => Math.max(0, ...s.connectors.map(c => c.kw || 0));
-const speed = kw => (kw >= 50 ? ['Rapid', 'good'] : kw >= 7 ? ['Fast', ''] : kw > 0 ? ['Slow', ''] : ['Speed unknown', '']);
+const speed = kw => (kw >= 50 ? [t('ev_rapid'), 'good'] : kw >= 7 ? [t('ev_fast'), ''] : kw > 0 ? [t('ev_slow'), ''] : [t('ev_unknown'), '']);
 const working = s => s.operational !== false && !/not operational|removed|planned/i.test(s.status || '');
 
 function nearby(d, pos, filter) {
@@ -34,14 +34,14 @@ export default {
 
   render(d, ctx, el) {
     el.innerHTML = `
-      <p class="tip">💡 Rapid chargers (50 kW or more) can add roughly 80–100 miles in 30 minutes. Fast chargers suit longer stops, like shopping or work.</p>
-      <div class="chips" role="group" aria-label="Filter chargers">
-        <button aria-pressed="true" data-f="">All</button><button aria-pressed="false" data-f="rapid">Rapid only</button><button aria-pressed="false" data-f="open">No membership needed</button>
+      <p class="tip">💡 ${esc(t('ev_tip'))}</p>
+      <div class="chips" role="group" aria-label="${esc(t('ev_filter'))}">
+        <button aria-pressed="true" data-f="">${esc(t('all'))}</button><button aria-pressed="false" data-f="rapid">${esc(t('ev_rapidOnly'))}</button><button aria-pressed="false" data-f="open">${esc(t('ev_noMember'))}</button>
       </div>
-      <div class="panel"><h2>Map</h2><div id="evMap" class="map" role="img" aria-label="Map of EV chargers near you"></div></div>
-      <div class="panel"><h2>Chargers near ${esc(ctx.areaName)}</h2><ul class="list" id="evList"></ul></div>
-      <div class="panel"><h2>Is it free right now?</h2><p>Charger operators must publish live availability, but each one does it separately, so there's no single trusted feed yet. Check the operator's app before you go.</p></div>
-      ${sourceLine(d.source, null, `list checked ${esc(dateLong(d.fetchedAt))}`)}`;
+      <div class="panel"><h2>${esc(t('map'))}</h2><div id="evMap" class="map" role="img" aria-label="${esc(t('ev_mapAria'))}"></div></div>
+      <div class="panel"><h2>${esc(ctx.gps ? t('ev_nearYou') : t('ev_near', { area: ctx.areaName }))}</h2><ul class="list" id="evList"></ul></div>
+      <div class="panel"><h2>${esc(t('ev_freeTitle'))}</h2><p>${esc(t('ev_freeText'))}</p></div>
+      ${sourceLine(d.source, null, esc(t('ev_checked', { date: dateLong(d.fetchedAt) })))}`;
     const map = makeMap(el.querySelector('#evMap'), ctx.pos, 13);
     const layer = map ? L.layerGroup().addTo(map) : null;
     const draw = f => {
@@ -50,17 +50,17 @@ export default {
       el.querySelector('#evList').innerHTML = list.map(s => {
         const [sp, cls] = speed(s.kw);
         const types = [...new Set(s.connectors.map(c => c.type).filter(Boolean))].join(', ');
-        return `<li><span class="badge" aria-hidden="true">⚡</span><span class="grow"><b>${esc(s.name)}</b> <span class="pill ${cls}">${sp}${s.kw ? ` ${s.kw} kW` : ''}</span>
-          <span class="meta"><br>${fmtMiles(s.dist)} away${s.operator ? ` · ${esc(s.operator)}` : ''}${s.points ? ` · ${s.points} charger${s.points === 1 ? '' : 's'}` : ''}${types ? ` · ${esc(types)}` : ''}
-          ${s.cost ? `<br>Price: ${esc(s.cost.length > 60 ? s.cost.slice(0, 57) + '…' : s.cost)}` : ''}${/membership/i.test(s.usage || '') ? '<br>Needs the operator’s app or card' : ''}
-          ${s.verified ? `<br>Listed as working, last checked ${esc(dateMonth(s.verified))}` : ''}</span>
-          <br><a href="${directions(s.lat, s.lon)}" target="_blank" rel="noopener">Directions</a></span></li>`;
-      }).join('') || '<li>No chargers match this filter nearby.</li>';
-      if (all.length > shown) el.querySelector('#evList').insertAdjacentHTML('beforeend', `<li><button class="primary wide" id="evMore">Show more (${all.length - shown} more)</button></li>`);
+        return `<li><span class="badge" aria-hidden="true">⚡</span><span class="grow"><b>${esc(s.name)}</b> <span class="pill ${cls}">${esc(sp)}${s.kw ? ` ${Number(s.kw)} kW` : ''}</span>
+          <span class="meta"><br>${esc(t('away', { dist: fmtMiles(s.dist) }))}${s.operator ? ` · ${esc(s.operator)}` : ''}${s.points ? ` · ${esc(t('ev_chargers', { n: Number(s.points) }))}` : ''}${types ? ` · ${esc(types)}` : ''}
+          ${s.cost ? `<br>${esc(t('ev_price', { x: s.cost.length > 60 ? s.cost.slice(0, 57) + '…' : s.cost }))}` : ''}${/membership/i.test(s.usage || '') ? `<br>${esc(t('ev_member'))}` : ''}
+          ${s.verified ? `<br>${esc(t('ev_verified', { date: dateMonth(s.verified) }))}` : ''}</span>
+          <br><a href="${directions(s.lat, s.lon)}" target="_blank" rel="noopener">${esc(t('directions'))}</a></span></li>`;
+      }).join('') || `<li>${esc(t('ev_noneFilter'))}</li>`;
+      if (all.length > shown) el.querySelector('#evList').insertAdjacentHTML('beforeend', `<li><button class="primary wide" id="evMore">${esc(t('ev_more', { n: all.length - shown }))}</button></li>`);
       if (layer) {
         layer.clearLayers();
         list.forEach(s => L.circleMarker([s.lat, s.lon], { radius: s.kw >= 50 ? 10 : 7, color: s.kw >= 50 ? '#2e7d4f' : '#0d6b4c', fillOpacity: .75 })
-          .bindPopup(`<b>${esc(s.name)}</b><br>${speed(s.kw)[0]}${s.kw ? ' ' + s.kw + ' kW' : ''}<br>${fmtMiles(s.dist)} away`).addTo(layer));
+          .bindPopup(`<b>${esc(s.name)}</b><br>${esc(speed(s.kw)[0])}${s.kw ? ' ' + Number(s.kw) + ' kW' : ''}<br>${esc(t('away', { dist: fmtMiles(s.dist) }))}`).addTo(layer));
       }
     };
     let shown = 12, filter = '';

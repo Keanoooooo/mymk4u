@@ -34,7 +34,7 @@ state.order = state.order.filter(id => byId[id]);
 const DEFAULT_AREA = { id: 'N337', name: 'City Centre & Campbell Park', lat: 52.04301, lon: -0.75302 };
 const ctx = () => {
   const a = state.area || DEFAULT_AREA;
-  return { pos: { lat: a.lat, lon: a.lon }, areaName: a.gps ? 'you' : a.name };
+  return { pos: { lat: a.lat, lon: a.lon }, areaName: a.gps ? 'you' : a.name, gps: !!a.gps };
 };
 
 // ---------- accessibility toggles ----------
@@ -67,7 +67,7 @@ $('#contrastBtn').onclick = () => { state.contrast = !state.contrast; store.set(
 // ---------- read aloud (device's own voice) ----------
 let speakingBtn = null;
 function speak(text, btn, voiceLang) {
-  if (!('speechSynthesis' in window)) { alertOnce('Read aloud is not supported in this browser.'); return; }
+  if (!('speechSynthesis' in window)) { alertOnce(t('noSpeech')); return; }
   const synth = window.speechSynthesis;
   if (speakingBtn === btn && synth.speaking) { synth.cancel(); btn.classList.remove('on'); speakingBtn = null; return; }
   synth.cancel();
@@ -86,7 +86,7 @@ function alertOnce(msg) { if (!alerted) { alerted = true; const b = $('#banner')
 
 // ---------- home tiles ----------
 function tileHtml(s) {
-  return `<li class="tile loading" data-id="${s.id}" ${state.editing ? `tabindex="0" aria-roledescription="movable section" aria-label="${esc(s.title)}. Drag to move, or press Space then the arrow keys."` : ''}>
+  return `<li class="tile loading" data-id="${s.id}" ${state.editing ? `tabindex="0" aria-roledescription="movable section" aria-label="${esc(t('ann_tile', { title: s.title }))}"` : ''}>
     <button class="tile-open" aria-label="${esc(t('openDetails', { title: s.title }))}" ${state.editing ? 'tabindex="-1"' : ''}>
       <span class="tile-icon" aria-hidden="true">${s.icon}</span>
       <span class="tile-text"><span class="tile-title">${esc(s.title)}</span><span class="tile-main">${esc(t('loading'))}</span><span class="tile-sub"></span></span>
@@ -163,7 +163,7 @@ $('#tiles').addEventListener('click', e => {
   const id = li.dataset.id;
   if (e.target.closest('[data-hide]')) {
     state.hidden = [...state.hidden, id]; store.set('hidden', state.hidden);
-    renderTiles(); renderToday(); announce(`${byId[id].title} hidden. You can add it back from Hidden sections.`);
+    renderTiles(); renderToday(); announce(t('ann_hidden', { title: byId[id].title }));
     (document.querySelector('#tiles .tile') || $('#editBtn')).focus();
     return;
   }
@@ -174,7 +174,7 @@ $('#tiles').addEventListener('click', e => {
 $('#hiddenList').addEventListener('click', e => {
   const b = e.target.closest('[data-show]'); if (!b) return;
   state.hidden = state.hidden.filter(x => x !== b.dataset.show); store.set('hidden', state.hidden);
-  renderTiles(); renderToday(); announce(`${byId[b.dataset.show].title} is back on your screen.`);
+  renderTiles(); renderToday(); announce(t('ann_back', { title: byId[b.dataset.show].title }));
   document.querySelector(`.tile[data-id="${b.dataset.show}"]`)?.focus();
 });
 
@@ -228,7 +228,7 @@ function endDrag(e) {
   ph.replaceWith(li);
   li.classList.remove('dragging'); li.removeAttribute('style');
   saveOrderFromDom();
-  announce(`${byId[id].title} moved to position ${state.order.indexOf(id) + 1}.`);
+  announce(t('ann_moved', { title: byId[id].title, n: state.order.indexOf(id) + 1 }));
 }
 $('#tiles').addEventListener('pointerup', endDrag);
 $('#tiles').addEventListener('pointercancel', endDrag);
@@ -243,10 +243,10 @@ $('#tiles').addEventListener('keydown', e => {
     const on = !li.classList.contains('lifted');
     document.querySelectorAll('#tiles .lifted').forEach(x => x.classList.remove('lifted'));
     li.classList.toggle('lifted', on);
-    announce(on ? `${byId[id].title} picked up. Use the arrow keys to move it, then press Space to drop.` : `${byId[id].title} dropped.`);
+    announce(t(on ? 'ann_pickup' : 'ann_dropped', { title: byId[id].title }));
     return;
   }
-  if (e.key === 'Escape') { li.classList.remove('lifted'); announce(`${byId[id].title} dropped.`); return; }
+  if (e.key === 'Escape') { li.classList.remove('lifted'); announce(t('ann_dropped', { title: byId[id].title })); return; }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); li.querySelector('[data-hide]').click(); return; }
   if (!li.classList.contains('lifted')) return;
   const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft', fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight';
@@ -257,7 +257,7 @@ $('#tiles').addEventListener('keydown', e => {
   back ? sib.before(li) : sib.after(li);
   li.focus();
   saveOrderFromDom();
-  announce(`${byId[id].title}: position ${state.order.indexOf(id) + 1} of ${document.querySelectorAll('#tiles .tile').length}.`);
+  announce(t('ann_pos', { title: byId[id].title, n: state.order.indexOf(id) + 1, total: document.querySelectorAll('#tiles .tile').length }));
 });
 
 $('#editBtn').onclick = () => {
@@ -267,7 +267,7 @@ $('#editBtn').onclick = () => {
   $('#editBtn').setAttribute('aria-pressed', String(state.editing));
   $('#editHelp').hidden = !state.editing;
   renderTiles();
-  announce(state.editing ? 'Editing your screen. Drag sections to move them, or tap Hide.' : 'Your screen is saved.');
+  announce(t(state.editing ? 'ann_editing' : 'ann_saved'));
 };
 
 // ---------- Today in MK: one traffic light, with a drop-down of what's behind it ----------
@@ -325,7 +325,6 @@ function route(quiet = false) {
   }
   $('#home').hidden = true; $('#detail').hidden = false;
   $('#detailTitle').textContent = `${s.icon} ${s.title}`;
-  $('#englishNote').hidden = lang() === 'en';
   document.title = `${s.title} – MyMK4U`;
   const body = $('#detailBody');
   const d = state.data[s.id];
@@ -335,7 +334,13 @@ function route(quiet = false) {
     body.innerHTML = `<div class="panel"><p>${esc(reason)}</p></div>`;
     detailSpeech = reason;
   } else {
-    detailSpeech = s.render(d, ctx(), body) || s.title;
+    const english = s.render(d, ctx(), body) || s.title;
+    // other languages: read the translated summary and the page's tip box
+    if (lang() === 'en') detailSpeech = english;
+    else {
+      const g = s.glance(d, ctx());
+      detailSpeech = [s.title, g.main, g.sub, body.querySelector('.tip')?.textContent.replace('💡', '').trim()].filter(Boolean).join('. ');
+    }
   }
   if (!quiet) { window.scrollTo(0, 0); $('#main').focus(); }
 }
@@ -369,7 +374,7 @@ function redrawOpenPage() {
   window.scrollTo(0, snap.y);
 }
 $('#backBtn').onclick = () => { if (history.length > 1 && location.hash) history.back(); else location.hash = ''; };
-$('#speakDetail').onclick = e => speak(detailSpeech, e.currentTarget, 'en-GB');
+$('#speakDetail').onclick = e => speak(detailSpeech, e.currentTarget, langInfo().voice);
 $('#homeLink').onclick = e => {
   e.preventDefault();
   if (location.hash) location.hash = ''; else route();

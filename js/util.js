@@ -1,5 +1,5 @@
 // Shared helpers for every section.
-import { t } from './i18n.js';
+import { t, lang, locale } from './i18n.js';
 const tr = t; // `t` is shadowed by a local name in freshness()
 
 // Where the refresher publishes data (the "data" branch of this repo).
@@ -53,12 +53,17 @@ export function miles(a, b) {
 export const fmtMiles = m => (m < 0.1 ? t('under01') : m < 10 ? `${m.toFixed(1)} mi` : `${Math.round(m)} mi`);
 
 const TZ = 'Europe/London';
-export const time = d => new Date(d).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).replace(':00', '').replace(' ', '');
-export const relDay = d => { const k = dayKey(d), t = dayKey(Date.now()), tm = dayKey(Date.now() + 864e5); return k === t ? 'today' : k === tm ? 'tomorrow' : dateLong(d); };
-export const hourOnly = d => new Date(d).toLocaleTimeString('en-GB', { hour: 'numeric', hour12: true, timeZone: TZ }).replace(' ', '');
-export const dayName = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', timeZone: TZ });
-export const dateLong = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
-export const dateMonth = d => new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: TZ });
+// English shows "3:45pm"; other languages use their usual 24-hour clock ("15:45").
+export const time = d => lang() === 'en'
+  ? new Date(d).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).replace(':00', '').replace(' ', '')
+  : new Date(d).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
+export const relDay = d => { const k = dayKey(d), td = dayKey(Date.now()), tm = dayKey(Date.now() + 864e5); return k === td ? t('word_today') : k === tm ? t('word_tomorrow') : dateLong(d); };
+export const hourOnly = d => lang() === 'en'
+  ? new Date(d).toLocaleTimeString('en-GB', { hour: 'numeric', hour12: true, timeZone: TZ }).replace(' ', '')
+  : new Date(d).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
+export const dayName = d => new Date(d).toLocaleDateString(locale(), { weekday: 'short', timeZone: TZ });
+export const dateLong = d => new Date(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
+export const dateMonth = d => new Date(d).toLocaleDateString(locale(), { month: 'short', year: 'numeric', timeZone: TZ });
 export const dayKey = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ });
 
 export function ago(d) {
@@ -88,7 +93,7 @@ export function freshness(file, sourceTime) {
 const mapViews = new Map();
 // Leaflet map with OpenStreetMap tiles. Returns the map, or null if Leaflet failed to load.
 export function makeMap(el, centre, zoom = 13) {
-  if (!window.L) { el.innerHTML = '<p class="hint">Map could not load. The list below has everything.</p>'; return null; }
+  if (!window.L) { el.innerHTML = `<p class="hint">${esc(t('map_fail'))}</p>`; return null; }
   // Keep the view someone chose (pan/zoom) when the page is redrawn with fresh data.
   const key = `${el.id}|${centre.lat}|${centre.lon}`;
   const saved = mapViews.get(key);
@@ -98,14 +103,14 @@ export function makeMap(el, centre, zoom = 13) {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);
   L.marker([centre.lat, centre.lon], {
-    icon: L.divIcon({ className: 'you-marker', iconSize: [22, 22] }), title: 'You', keyboard: false,
-  }).addTo(map).bindTooltip('You are here');
+    icon: L.divIcon({ className: 'you-marker', iconSize: [22, 22] }), title: t('map_you'), keyboard: false,
+  }).addTo(map).bindTooltip(esc(t('map_you')));
   setTimeout(() => map.invalidateSize(), 50);
   return map;
 }
 
 export function sourceLine(name, t, note = '') {
-  return `<p class="source">Where this comes from: <b>${esc(name)}</b>${t ? ` · updated ${esc(ago(t))} (${esc(time(t))})` : ''}${note ? ` · ${note}` : ''}</p>`;
+  return `<p class="source">${esc(tr('src_from'))} <b>${esc(name)}</b>${t ? ` · ${esc(tr('src_updated', { ago: ago(t), time: time(t) }))}` : ''}${note ? ` · ${note}` : ''}</p>`;
 }
 
 export const directions = (lat, lon) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;

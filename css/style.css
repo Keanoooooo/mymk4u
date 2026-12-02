@@ -277,3 +277,5 @@ html[dir="rtl"] .scroll-btn.left { left: auto; right: -10px; } html[dir="rtl"] .
 html[dir="rtl"] .tile-open, html[dir="rtl"] .area-btn { text-align: right; }
 html[dir="rtl"] .tip { border-left: 0; border-right: 6px solid var(--brand); }
 html[dir="rtl"] .today-list button span[aria-hidden="true"]:last-child { transform: scaleX(-1); }
+
+.lang-icon { flex: none; display: block; }

@@ -30,7 +30,7 @@
     <div class="tools" role="group" aria-label="Display options">
       <button id="textBtn" class="tool" aria-pressed="false" title="Bigger text" data-i18n-title="bigText"><span aria-hidden="true" dir="ltr">A+</span><span class="tool-label" data-i18n="bigText">Bigger text</span></button>
       <button id="contrastBtn" class="tool" aria-pressed="false" title="High contrast" data-i18n-title="contrast"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="tool-label" data-i18n="contrast">High contrast</span></button>
-      <label class="tool lang-tool" title="Language" data-i18n-title="language"><span aria-hidden="true">🌐</span><span class="sr-only" data-i18n="language">Language</span>
+      <label class="tool lang-tool" title="Language" data-i18n-title="language"><svg class="lang-icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2.5v2.2M2 5h9M3.6 7.2c1 2.6 3.3 4.7 6.4 5.6M9.4 7.2c-1 2.6-3.3 4.7-6.6 5.8"/><path d="M12.5 21.5l4.2-10.5 4.3 10.5M14 18h5.4"/></svg><span class="sr-only" data-i18n="language">Language</span>
         <select id="langSelect"></select></label>
     </div>
   </header>
@@ -60,9 +60,8 @@
       <div class="detail-head">
         <button id="backBtn" class="back-btn"><span aria-hidden="true">‹</span> <span data-i18n="back">Back</span></button>
         <h1 id="detailTitle"></h1>
-        <button id="speakDetail" class="speak" aria-label="Read this page aloud"><span aria-hidden="true">🔊</span></button>
+        <button id="speakDetail" class="speak" aria-label="Read this page aloud" data-i18n-label="readPage"><span aria-hidden="true">🔊</span></button>
       </div>
-      <p id="englishNote" class="hint" hidden data-i18n="englishOnly"></p>
       <div id="detailBody"></div>
     </section>
   </main>
