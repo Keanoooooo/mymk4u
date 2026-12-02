@@ -416,5 +416,23 @@ areaLabel();
 renderTiles();
 loadData('neighbourhoods.json').then(d => { state.areas = d.neighbourhoods || []; if (!state.area) openAreas(); }).catch(() => { if (!state.area) openAreas(); });
 loadAll().then(route);
-// refresh every 5 minutes while open
-setInterval(() => { if (!document.hidden) { SECTIONS.forEach(s => delete state.data[s.id]); loadAll(); } }, 5 * 60000);
+// buses refresh every minute while the app is open; everything else every 5 minutes
+let ticks = 0;
+setInterval(async () => {
+  if (document.hidden) return;
+  ticks++;
+  if (ticks % 5 === 0) { SECTIONS.forEach(s => delete state.data[s.id]); await loadAll(); return; }
+  delete state.data.buses;
+  await load(byId.buses);
+  // redraw the bus page if it's open, unless someone is typing in the stop search
+  if (location.hash === '#/buses' && document.activeElement?.id !== 'stopSearch') {
+    const y = window.scrollY; route(); window.scrollTo(0, y);
+  }
+}, 60000);
+// coming back to the app after a while: refresh straight away
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.data.buses && !(state.data.buses instanceof Error)) {
+    const t0 = Date.parse(state.data.buses.fetchedAt || 0);
+    if (Date.now() - t0 > 90000) { SECTIONS.forEach(s => delete state.data[s.id]); loadAll(); }
+  }
+});

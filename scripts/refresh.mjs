@@ -474,7 +474,15 @@ async function neighbourhoods() {
 
 // ---------- run ----------
 await fs.mkdir(RAW, { recursive: true });
+// "buses" mode (every minute): only live bus positions and delays. "full" (every 5 minutes): everything.
+const MODE = process.argv[3] || 'full';
 const results = [];
+if (MODE === 'buses') {
+  results.push(await source('buses.json', { maxAgeMin: 15 }, buses));
+  results.push(await source('bus/live.json', { maxAgeMin: 15 }, busLive));
+  log('buses-only done', results.filter(r => r.ok).length + '/' + results.length, 'ok');
+  process.exit(0);
+}
 results.push(await source('weather.json', { maxAgeMin: 120 }, weather));
 results.push(await source('buses.json', { maxAgeMin: 15 }, buses));
 await fs.mkdir(path.join(OUT, 'bus'), { recursive: true });
