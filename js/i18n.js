@@ -14,6 +14,7 @@ export const LANGS = [
 
 const D = {
   en: {
+    todayPartial: 'Some information is paused', todayPausedLine: '{title}: paused, the data is out of date', light_unknown: 'Grey',
     light_good: 'Green', light_warn: 'Amber', light_bad: 'Red',
     skip: 'Skip to content', area: 'Area', chooseArea: 'Choose your area', nearArea: 'Near {name}',
     bigText: 'Bigger text', contrast: 'High contrast', language: 'Language', home: 'MyMK4U home', homeTitle: 'Your MK today',
@@ -61,6 +62,7 @@ const D = {
   },
 
   pl: {
+    todayPartial: 'Część informacji jest wstrzymana', todayPausedLine: '{title}: wstrzymane, dane są nieaktualne', light_unknown: 'Szare',
     light_good: 'Zielone', light_warn: 'Żółte', light_bad: 'Czerwone',
     skip: 'Przejdź do treści', area: 'Okolica', chooseArea: 'Wybierz okolicę', nearArea: 'W pobliżu: {name}',
     bigText: 'Większy tekst', contrast: 'Wysoki kontrast', language: 'Język', home: 'MyMK4U – strona główna', homeTitle: 'Twoje MK dzisiaj',
@@ -107,6 +109,7 @@ const D = {
   },
 
   ro: {
+    todayPartial: 'Unele informații sunt în pauză', todayPausedLine: '{title}: în pauză, datele nu sunt actuale', light_unknown: 'Gri',
     light_good: 'Verde', light_warn: 'Galben', light_bad: 'Roșu',
     skip: 'Sari la conținut', area: 'Zonă', chooseArea: 'Alege zona', nearArea: 'Lângă {name}',
     bigText: 'Text mai mare', contrast: 'Contrast ridicat', language: 'Limbă', home: 'MyMK4U – acasă', homeTitle: 'MK-ul tău azi',
@@ -151,6 +154,7 @@ const D = {
   },
 
   ur: {
+    todayPartial: 'کچھ معلومات رکی ہوئی ہیں', todayPausedLine: '{title}: رکا ہوا، معلومات پرانی ہیں', light_unknown: 'سرمئی',
     light_good: 'سبز', light_warn: 'پیلا', light_bad: 'سرخ',
     skip: 'مواد پر جائیں', area: 'علاقہ', chooseArea: 'اپنا علاقہ منتخب کریں', nearArea: '{name} کے قریب',
     bigText: 'بڑا متن', contrast: 'زیادہ کنٹراسٹ', language: 'زبان', home: 'MyMK4U ہوم', homeTitle: 'آج آپ کا MK',
@@ -195,6 +199,7 @@ const D = {
   },
 
   pt: {
+    todayPartial: 'Alguma informação está em pausa', todayPausedLine: '{title}: em pausa, os dados estão desatualizados', light_unknown: 'Cinzento',
     light_good: 'Verde', light_warn: 'Âmbar', light_bad: 'Vermelho',
     skip: 'Saltar para o conteúdo', area: 'Zona', chooseArea: 'Escolha a sua zona', nearArea: 'Perto de {name}',
     bigText: 'Texto maior', contrast: 'Alto contraste', language: 'Idioma', home: 'Início MyMK4U', homeTitle: 'O seu MK hoje',
@@ -243,6 +248,7 @@ const D = {
   },
 
   fr: {
+    todayPartial: 'Certaines informations sont en pause', todayPausedLine: '{title} : en pause, les données ne sont pas à jour', light_unknown: 'Gris',
     light_good: 'Vert', light_warn: 'Orange', light_bad: 'Rouge',
     skip: 'Aller au contenu', area: 'Quartier', chooseArea: 'Choisissez votre quartier', nearArea: 'Près de {name}',
     bigText: 'Texte plus grand', contrast: 'Contraste élevé', language: 'Langue', home: 'Accueil MyMK4U', homeTitle: 'Votre MK aujourd’hui',
@@ -291,6 +297,7 @@ const D = {
   },
 
   es: {
+    todayPartial: 'Parte de la información está en pausa', todayPausedLine: '{title}: en pausa, los datos no están actualizados', light_unknown: 'Gris',
     light_good: 'Verde', light_warn: 'Ámbar', light_bad: 'Rojo',
     skip: 'Saltar al contenido', area: 'Zona', chooseArea: 'Elige tu zona', nearArea: 'Cerca de {name}',
     bigText: 'Texto más grande', contrast: 'Alto contraste', language: 'Idioma', home: 'Inicio de MyMK4U', homeTitle: 'Tu MK hoy',
