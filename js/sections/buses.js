@@ -1,5 +1,5 @@
 // Buses: next departures at your nearest stops (timetable + live delays), and a live map of buses.
-// Data: Bus Open Data Service (DfT): daily timetables (GTFS) and live bus positions every 5 minutes.
+// Data: Bus Open Data Service (DfT): daily timetables (GTFS) and live bus positions every minute.
 import { t } from '../i18n.js';
 import { loadData, esc, miles, fmtMiles, ago, time, freshness, makeMap, sourceLine, minutesOld } from '../util.js';
 
@@ -136,7 +136,7 @@ export default {
     const matched = d.live?.matched ?? 0;
 
     el.innerHTML = `
-      <p class="tip">💡 Times marked <b>Live</b> are adjusted using where the bus is right now (checked every 5 minutes). <b>Scheduled</b> means we can only see the timetable.</p>
+      <p class="tip">💡 Times marked <b>Live</b> are adjusted using where the bus is right now (checked every minute). <b>Scheduled</b> means we can only see the timetable.</p>
       ${gapNote}
       ${d.favStops?.length ? '' : '<p class="hint">Tap ☆ next to a stop to save it as <b>your stop</b>. Its next bus will then show on your home screen.</p>'}
       ${stopHtml || '<div class="panel"><p>No bus stops with departures found near you.</p></div>'}

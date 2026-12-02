@@ -14,11 +14,11 @@ A section only shows data that is live or the latest official figure. If a sourc
 | Traffic | National Highways Road and Lane Closures | Live list; hidden if older than 1 hour |
 | Parking | OpenStreetMap | Location list, checked weekly |
 | EV chargers | Open Charge Map | Register, checked daily (not live availability) |
-| Bikes & scooters | BT Data Exchange: Lime Scooters - MK (+ nextbike for Santander Cycles MK) | Live, every 5 minutes |
+| Bikes & scooters | BT Data Exchange: Lime Scooters - MK (+ nextbike for Santander Cycles MK) | Live, every minute |
 | Area picker | police.uk neighbourhood boundaries | Checked monthly |
 
 ## How it works
-1. `.github/workflows/refresh.yml` refreshes the data every 5 minutes on GitHub (each run loops for ~55 minutes, then starts the next run, because GitHub's own 5-minute schedule is unreliable). It also rebuilds bus timetables when tomorrow's are missing, and logs every source's freshness to `health/checks.csv` and `health/summary.csv` on the data branch. It uses the API keys stored in **Settings → Secrets** (never in the code).
+1. `.github/workflows/refresh.yml` refreshes buses, weather, traffic and bikes every minute and everything else every 5 minutes on GitHub (each run loops for ~55 minutes, then starts the next run, because GitHub's own 5-minute schedule is unreliable). It also rebuilds bus timetables when tomorrow's are missing, and logs every source's freshness to `health/checks.csv`, `health/summary.csv` and `health/gaps.csv` (times when the refresh itself wasn't running) on the data branch. It uses the API keys stored in **Settings → Secrets** (never in the code).
 2. `scripts/refresh.mjs` fetches each source and saves small JSON files to the **`data` branch** (replaced each run). `data/raw/` keeps samples of each raw response.
 3. The app (`index.html`, `css/`, `js/`) is plain HTML/CSS/JavaScript hosted on GitHub Pages. It only reads those JSON files.
 

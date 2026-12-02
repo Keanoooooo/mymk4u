@@ -85,10 +85,15 @@ export function freshness(file, sourceTime) {
   return { ok: true, time: t };
 }
 
+const mapViews = new Map();
 // Leaflet map with OpenStreetMap tiles. Returns the map, or null if Leaflet failed to load.
 export function makeMap(el, centre, zoom = 13) {
   if (!window.L) { el.innerHTML = '<p class="hint">Map could not load. The list below has everything.</p>'; return null; }
-  const map = L.map(el, { scrollWheelZoom: false }).setView([centre.lat, centre.lon], zoom);
+  // Keep the view someone chose (pan/zoom) when the page is redrawn with fresh data.
+  const key = `${el.id}|${centre.lat}|${centre.lon}`;
+  const saved = mapViews.get(key);
+  const map = L.map(el, { scrollWheelZoom: false }).setView(saved ? saved.c : [centre.lat, centre.lon], saved ? saved.z : zoom);
+  map.on('moveend', () => mapViews.set(key, { c: map.getCenter(), z: map.getZoom() }));
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);

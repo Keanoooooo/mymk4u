@@ -64,6 +64,18 @@ html.contrast .tool[aria-pressed="true"] { color: #000; }
   /* language: just the globe on phones; the real select sits invisibly on top of it */
   .lang-tool { width: 48px; padding: 0; justify-content: center; }
   .lang-tool select { position: absolute; inset: 0; width: 100%; max-width: none; opacity: 0; }
+  /* The top bar keeps fixed sizes on phones, so "Bigger text" enlarges the content
+     without pushing the buttons off the screen. */
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .brand { font-size: 19px; min-width: 0; }
+  .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tools { gap: 6px; }
+  .tool { padding: 0 10px; font-size: 17px; }
+  .area-btn { font-size: 17px; }
+  .area-label { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .brand-name { display: none; }
 }
 
 .banner {
@@ -81,9 +93,10 @@ h1 { font-size: 1.5rem; margin: .25rem 0 .75rem; }
 html.contrast .link-btn { color: var(--ink); }
 
 /* Tiles */
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: 1fr; }
-@media (min-width: 720px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1040px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.tile-text, .tile-main, .tile-sub, .detail-head h1, .today-text b { overflow-wrap: anywhere; }
+@media (min-width: 720px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tile {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   display: flex; flex-direction: column; min-height: 9.5rem; position: relative;
@@ -109,7 +122,7 @@ html.contrast .link-btn { color: var(--ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .grip, .hide-btn { display: none; }
 /* edit mode: compact tiles you can drag */
-.tiles.editing { grid-template-columns: 1fr; max-width: 640px; }
+.tiles.editing { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
 .editing .tile { min-height: 0; flex-direction: row; align-items: center; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .editing .tile-open { pointer-events: none; padding: .7rem .9rem; }
 .editing .tile-main, .editing .tile-sub, .editing .tile-foot { display: none; }
@@ -131,7 +144,7 @@ html.contrast .link-btn { color: var(--ink); }
 
 /* Detail */
 .detail-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
-.detail-head h1 { flex: 1; margin: 0; }
+.detail-head h1 { flex: 1; margin: 0; min-width: 0; }
 .back-btn { min-height: 48px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); padding: 0 1rem; font-weight: 700; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; margin: 0 0 1rem; box-shadow: var(--shadow); }
 .panel h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
@@ -222,6 +235,7 @@ html.contrast .lang-tool select option { color: #000; }
 
 /* Today in MK: one traffic light + drop-down */
 .today { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin: 0 0 1rem; }
+.today.unknown { border-color: var(--muted); }
 .today.good { border-color: var(--good); } .today.warn { border-color: var(--warn); } .today.bad { border-color: var(--bad); }
 .today summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .9rem; padding: .7rem .9rem; min-height: 56px; }
 .today summary::-webkit-details-marker { display: none; }
@@ -239,7 +253,7 @@ html.contrast .lang-tool select option { color: #000; }
 .today-list { list-style: none; margin: 0; padding: 0 .6rem .6rem; }
 .today-list button { width: 100%; display: flex; align-items: center; gap: .6rem; text-align: start; background: var(--bg); border: 0; border-radius: 12px; padding: .6rem .75rem; margin-top: .4rem; min-height: 48px; font-weight: 600; }
 .today-list .grow { flex: 1; }
-.dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.good { background: var(--good); }
+.dot.unknown { background: var(--muted); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.good { background: var(--good); }
 
 /* Favourite bus stops */
 .stop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }

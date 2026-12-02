@@ -428,6 +428,19 @@ async function recordHealth() {
   const all = [...kept, ...rows.map(r => r.map(csvCell).join(','))];
   await fs.writeFile(fileCsv, [header, ...all].join('\n') + '\n');
 
+  // Times when the refresh itself wasn't running count too: a check is due every 5 minutes,
+  // so any longer gap between checks is time when nobody could see whether the data was fresh.
+  const SLOT = 5 * 60000;
+  const times = [...new Set(all.map(l => l.slice(0, 24)))].map(Date.parse).filter(Number.isFinite).sort((x, y) => x - y);
+  const gaps = [];
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i] - times[i - 1];
+    if (gap > 1.5 * SLOT) gaps.push({ from: times[i - 1], to: times[i], missed: Math.round(gap / SLOT) - 1 });
+  }
+  const notChecked = gaps.reduce((n, g) => n + g.missed, 0);
+  await fs.writeFile(path.join(OUT, 'health', 'gaps.csv'), ['refresh_stopped_after,refresh_restarted_at,minutes_without_checks',
+    ...gaps.map(g => [new Date(g.from).toISOString(), new Date(g.to).toISOString(), Math.round((g.to - g.from) / 60000)].join(','))].join('\n') + '\n');
+
   // summary per source
   const by = new Map();
   for (const line of all) {
@@ -441,8 +454,12 @@ async function recordHealth() {
     if (age !== '') s.worstAge = Math.max(s.worstAge, Number(age));
     by.set(name, s);
   }
-  const sum = ['source,checks,fresh_percent,stale,missing,errors,oldest_data_seen_minutes,last_fresh_at,first_check,last_check',
-    ...[...by].map(([n, s]) => [n, s.checks, Math.round(100 * s.fresh / s.checks), s.stale, s.missing, s.error, s.worstAge, s.lastFresh, s.first, s.last].map(csvCell).join(','))];
+  // fresh_percent is out of every 5-minute slot since the first check, including slots with no check
+  const sum = ['source,fresh_percent,checks_due,checks_run,not_checked_refresh_down,fresh,stale,missing,errors,oldest_data_seen_minutes,last_fresh_at,first_check,last_check',
+    ...[...by].map(([n, s]) => {
+      const due = s.checks + notChecked;
+      return [n, Math.round(100 * s.fresh / due), due, s.checks, notChecked, s.fresh, s.stale, s.missing, s.error, s.worstAge, s.lastFresh, s.first, s.last].map(csvCell).join(',');
+    })];
   await fs.writeFile(path.join(OUT, 'health', 'summary.csv'), sum.join('\n') + '\n');
 }
 

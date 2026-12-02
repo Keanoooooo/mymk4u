@@ -77,7 +77,7 @@ function speak(text, btn, voiceLang) {
   const v = synth.getVoices().find(x => x.lang.replace('_', '-') === u.lang) || synth.getVoices().find(x => x.lang.startsWith(u.lang.slice(0, 2)));
   if (v) u.voice = v;
   u.rate = 0.95;
-  u.onend = u.onerror = () => { btn && btn.classList.remove('on'); speakingBtn = null; };
+  u.onend = u.onerror = () => { btn && btn.classList.remove('on'); speakingBtn = null; if (redrawWaiting) setTimeout(redrawOpenPage, 300); };
   speakingBtn = btn; btn && btn.classList.add('on');
   synth.speak(u);
 }
@@ -138,6 +138,7 @@ function fillTile(id) {
     return;
   }
   li.classList.remove('paused');
+  li.querySelector('.tile-open').disabled = false; // it may have been paused before this refresh
   const g = s.glance(d, ctx());
   li.querySelector('.tile-icon').textContent = g.icon;
   main.textContent = g.main;
@@ -270,30 +271,33 @@ $('#editBtn').onclick = () => {
 };
 
 // ---------- Today in MK: one traffic light, with a drop-down of what's behind it ----------
-const LEVEL = { good: 0, warn: 1, bad: 2 };
+const LEVEL = { unknown: 0, good: 0, warn: 1, bad: 2 };
 function renderToday() {
   const box = $('#today');
-  const lines = [];
+  const lines = [], paused = [];
   let pending = false;
   for (const s of SECTIONS) {
     if (!s.today || state.hidden.includes(s.id)) continue;
     const d = state.data[s.id];
     if (d === undefined) { pending = true; continue; }
-    if (d instanceof Error || !s.status(d).ok) continue;
+    // a section we can't trust right now must not count as "all clear"
+    if (d instanceof Error || !s.status(d).ok) { paused.push({ level: 'unknown', text: t('todayPausedLine', { title: s.title }), section: s.id, icon: s.icon }); continue; }
     try { s.today(d, ctx()).forEach(l => lines.push({ ...l, section: s.id, icon: s.icon })); } catch (e) { console.warn('today', s.id, e); }
   }
-  if (!lines.length) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!lines.length && !paused.length) { box.hidden = true; box.innerHTML = ''; return; }
   const worst = lines.reduce((m, l) => Math.max(m, LEVEL[l.level]), 0);
-  const level = ['good', 'warn', 'bad'][worst];
-  const issues = lines.filter(l => l.level !== 'good').length;
-  const head = worst === 2 ? t('todayBad') : worst === 1 ? t('todayWarn', { n: issues }) : t('todayGood');
+  // green only when everything that feeds the light is up to date
+  const level = worst === 2 ? 'bad' : worst === 1 ? 'warn' : paused.length ? 'unknown' : 'good';
+  const issues = lines.filter(l => l.level === 'warn' || l.level === 'bad').length;
+  const head = worst === 2 ? t('todayBad') : worst === 1 ? t('todayWarn', { n: issues }) : paused.length ? t('todayPartial') : t('todayGood');
   lines.sort((a, b) => LEVEL[b.level] - LEVEL[a.level]);
+  lines.push(...paused);
   const wasOpen = box.open;
   box.className = `today ${level}`;
   box.innerHTML = `<summary>
       <span class="light" aria-hidden="true"><i class="r"></i><i class="a"></i><i class="g"></i></span>
       <span class="today-text"><span class="today-title">${esc(t('todayTitle'))}</span><b>${esc(head)}</b>${pending ? `<small>${esc(t('todayLoading'))}</small>` : ''}</span>
-      <span class="sr-only">(${esc({ good: t('light_good'), warn: t('light_warn'), bad: t('light_bad') }[level] || level)})</span>
+      <span class="sr-only">(${esc({ good: t('light_good'), warn: t('light_warn'), bad: t('light_bad'), unknown: t('light_unknown') }[level] || level)})</span>
       <button type="button" class="speak today-speak" aria-label="${esc(t('readAloud'))}: ${esc(t('todayTitle'))}"><span aria-hidden="true">🔊</span></button>
     </summary>
     <ul class="today-list">${lines.map(l => `<li class="${l.level}"><button type="button" data-go="${l.section}">
@@ -310,10 +314,10 @@ $('#today').addEventListener('click', e => {
 
 // ---------- detail screens (#/weather etc.) ----------
 let detailSpeech = '';
-function route() {
+function route(quiet = false) {
   const id = location.hash.replace(/^#\/?/, '');
   const s = byId[id];
-  window.speechSynthesis?.cancel();
+  if (!quiet) window.speechSynthesis?.cancel();
   if (!s) {
     $('#detail').hidden = true; $('#home').hidden = false;
     document.title = 'MyMK4U – Milton Keynes at a glance';
@@ -333,10 +337,37 @@ function route() {
   } else {
     detailSpeech = s.render(d, ctx(), body) || s.title;
   }
-  window.scrollTo(0, 0);
-  $('#main').focus();
+  if (!quiet) { window.scrollTo(0, 0); $('#main').focus(); }
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => route());
+
+// Redraw an open page with fresh data without disturbing the person using it:
+// keep scroll, open drop-downs, chosen filters, the swipe position of the hourly forecast,
+// keyboard focus and the map view, and wait until read-aloud has finished.
+let redrawWaiting = false;
+function redrawOpenPage() {
+  if (window.speechSynthesis?.speaking) { redrawWaiting = true; return; }
+  redrawWaiting = false;
+  const body = $('#detailBody');
+  const focusables = () => [...body.querySelectorAll('button, a[href], input, select, summary, [tabindex]')];
+  const snap = {
+    y: window.scrollY,
+    open: [...body.querySelectorAll('details')].map(d => d.open),
+    chips: [...body.querySelectorAll('.chips')].map(c => { const b = c.querySelector('[aria-pressed="true"]'); return b ? JSON.stringify(b.dataset) : null; }),
+    swipe: [...body.querySelectorAll('.hours')].map(h => h.scrollLeft),
+    focus: body.contains(document.activeElement) ? focusables().indexOf(document.activeElement) : -1,
+  };
+  route(true);
+  body.querySelectorAll('details').forEach((d, i) => { if (snap.open[i] !== undefined) d.open = snap.open[i]; });
+  body.querySelectorAll('.chips').forEach((c, i) => {
+    if (!snap.chips[i]) return;
+    const b = [...c.querySelectorAll('button')].find(x => JSON.stringify(x.dataset) === snap.chips[i]);
+    if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+  });
+  body.querySelectorAll('.hours').forEach((h, i) => { if (snap.swipe[i]) h.scrollLeft = snap.swipe[i]; });
+  if (snap.focus >= 0) focusables()[snap.focus]?.focus({ preventScroll: true });
+  window.scrollTo(0, snap.y);
+}
 $('#backBtn').onclick = () => { if (history.length > 1 && location.hash) history.back(); else location.hash = ''; };
 $('#speakDetail').onclick = e => speak(detailSpeech, e.currentTarget, 'en-GB');
 $('#homeLink').onclick = e => {
@@ -347,10 +378,9 @@ $('#homeLink').onclick = e => {
 // a section asked to be reloaded (e.g. you starred a bus stop)
 window.addEventListener('mymk4u:reload', async e => {
   const s = byId[e.detail.id]; if (!s) return;
-  const y = window.scrollY;
   delete state.data[s.id];
   await load(s);
-  if (location.hash === '#/' + s.id) { route(); window.scrollTo(0, y); }
+  if (location.hash === '#/' + s.id) redrawOpenPage();
   if (e.detail.message) announce(e.detail.message);
 });
 
@@ -407,7 +437,6 @@ async function load(s) {
 }
 async function loadAll() {
   await Promise.all(SECTIONS.map(load));
-  if (location.hash) route();
 }
 
 applyDisplay();
@@ -428,14 +457,12 @@ setInterval(async () => {
   ids.forEach(id => delete state.data[id]);
   await Promise.all(ids.map(id => load(byId[id])));
   // redraw an open page only when its data actually changed, and never while someone is typing
-  if (ids.includes(open) && stamp(open) !== before && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
-    const y = window.scrollY; route(); window.scrollTo(0, y);
-  }
+  if (ids.includes(open) && stamp(open) !== before && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) redrawOpenPage();
 }, 60000);
 // coming back to the app after a while: refresh straight away
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.data.buses && !(state.data.buses instanceof Error)) {
     const t0 = Date.parse(state.data.buses.fetchedAt || 0);
-    if (Date.now() - t0 > 90000) { LIVE_SECTIONS.forEach(id => delete state.data[id]); loadAll(); }
+    if (Date.now() - t0 > 90000) { LIVE_SECTIONS.forEach(id => delete state.data[id]); loadAll().then(() => { if (byId[location.hash.slice(2)]) redrawOpenPage(); }); }
   }
 });
