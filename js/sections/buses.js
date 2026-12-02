@@ -145,7 +145,7 @@ export default {
         <input id="stopSearch" class="search" type="search" autocomplete="off" placeholder="e.g. Central Station">
         <ul class="list" id="stopResults"></ul></div>
       <div class="panel"><h2>Live map</h2><div id="busMap" class="map" role="img" aria-label="Map of buses near you"></div>
-        <p class="hint">Blue dot: you. Green labels: buses, with their route number.</p>
+        <p class="hint">Yellow target: you. Green labels: buses, with their route number.</p>
         <div class="chips" role="group" aria-label="Filter by route"><button aria-pressed="true" data-line="">All routes</button>${lines.map(l => `<button aria-pressed="false" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div>
         <ul class="list" id="busList"></ul></div>
       ${sourceLine('Bus Open Data Service (Department for Transport): timetables + live bus positions', d.sourceTime,

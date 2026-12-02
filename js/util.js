@@ -98,7 +98,7 @@ export function makeMap(el, centre, zoom = 13) {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);
   L.marker([centre.lat, centre.lon], {
-    icon: L.divIcon({ className: 'you-marker', iconSize: [18, 18] }), title: 'You', keyboard: false,
+    icon: L.divIcon({ className: 'you-marker', iconSize: [22, 22] }), title: 'You', keyboard: false,
   }).addTo(map).bindTooltip('You are here');
   setTimeout(() => map.invalidateSize(), 50);
   return map;

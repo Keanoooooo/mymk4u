@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MyMK4U – Milton Keynes at a glance</title>
   <meta name="description" content="Weather, buses, traffic, parking, EV chargers, bikes and scooters for your part of Milton Keynes, using only trusted, up-to-date data.">
-  <meta name="theme-color" content="#2f6f5e">
+  <meta name="theme-color" content="#0d6b4c">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -17,8 +18,10 @@
 
   <header class="topbar">
     <a class="brand" href="#" id="homeLink" aria-label="MyMK4U home" data-i18n-label="home">
-      <img src="icons/icon.svg" alt="" width="36" height="36">
-      <span class="brand-name">MyMK4U</span>
+      <img class="logo-full" src="icons/logo-wordmark.png" alt="" width="165" height="36">
+      <img class="logo-full logo-contrast" src="icons/logo-wordmark-contrast.png" alt="" width="165" height="36">
+      <img class="logo-icon" src="icons/favicon-96.png" alt="" width="36" height="36">
+      <img class="logo-icon logo-contrast" src="icons/logo-icon-contrast.png" alt="" width="36" height="36">
     </a>
     <button id="areaBtn" class="area-btn" aria-haspopup="dialog">
       <span class="area-label" data-i18n="area">Area</span>

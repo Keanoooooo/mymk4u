@@ -59,7 +59,7 @@ export default {
       if (all.length > shown) el.querySelector('#evList').insertAdjacentHTML('beforeend', `<li><button class="primary wide" id="evMore">Show more (${all.length - shown} more)</button></li>`);
       if (layer) {
         layer.clearLayers();
-        list.forEach(s => L.circleMarker([s.lat, s.lon], { radius: s.kw >= 50 ? 10 : 7, color: s.kw >= 50 ? '#2e7d4f' : '#2f6f5e', fillOpacity: .75 })
+        list.forEach(s => L.circleMarker([s.lat, s.lon], { radius: s.kw >= 50 ? 10 : 7, color: s.kw >= 50 ? '#2e7d4f' : '#0d6b4c', fillOpacity: .75 })
           .bindPopup(`<b>${esc(s.name)}</b><br>${speed(s.kw)[0]}${s.kw ? ' ' + s.kw + ' kW' : ''}<br>${fmtMiles(s.dist)} away`).addTo(layer));
       }
     };
