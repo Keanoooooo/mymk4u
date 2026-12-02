@@ -4,8 +4,9 @@
   --card: #ffffff;
   --ink: #1d2b27;
   --muted: #55665f;
-  --brand: #2f6f5e;
-  --brand-soft: #e3f0eb;
+  --brand: #0d6b4c; /* logo green */
+  --brand-soft: #e2f0ea;
+  --accent: #f3b51c; /* logo yellow */
   --line: #d6e0db;
   --good: #2e7d4f;
   --warn: #b26a00;
@@ -39,8 +40,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
   padding: .6rem max(1rem, env(safe-area-inset-left)); background: var(--card); border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; text-decoration: none; border-radius: 12px; align-items: center; gap: .5rem; font-weight: 800; font-size: 1.15rem; color: var(--brand); }
-html.contrast .brand { color: var(--ink); }
+.brand { display: flex; text-decoration: none; border-radius: 12px; align-items: center; flex: none; }
+.brand img { height: 36px; width: auto; display: block; }
+/* the logo: full banner normally, a white version in high contrast, the square icon on very small screens */
+.brand .logo-icon, .brand .logo-contrast { display: none; }
+html.contrast .brand .logo-full { display: none; }
+html.contrast .brand .logo-full.logo-contrast { display: block; }
 .area-btn {
   flex: 1 1 12rem; min-height: 48px; display: flex; align-items: center; gap: .4rem; justify-content: flex-start;
   background: var(--brand-soft); border: 1px solid var(--line); border-radius: 999px; padding: .35rem 1rem; text-align: left;
@@ -67,15 +72,17 @@ html.contrast .tool[aria-pressed="true"] { color: #000; }
   /* The top bar keeps fixed sizes on phones, so "Bigger text" enlarges the content
      without pushing the buttons off the screen. */
   .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-  .brand { font-size: 19px; min-width: 0; }
-  .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand img { height: 34px; }
   .tools { gap: 6px; }
   .tool { padding: 0 10px; font-size: 17px; }
   .area-btn { font-size: 17px; }
   .area-label { font-size: 12px; }
 }
 @media (max-width: 359px) {
-  .brand-name { display: none; }
+  .brand .logo-full, html.contrast .brand .logo-full.logo-contrast { display: none; }
+  .brand .logo-icon:not(.logo-contrast) { display: block; }
+  html.contrast .brand .logo-icon:not(.logo-contrast) { display: none; }
+  html.contrast .brand .logo-icon.logo-contrast { display: block; }
 }
 
 .banner {
@@ -205,7 +212,7 @@ html.big .map { height: 380px; }
 .chips button[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
 html.contrast .chips button[aria-pressed="true"] { color: #000; }
 .bus-marker { background: var(--brand); color: #fff; border: 2px solid #fff; border-radius: 10px; font-weight: 800; font-size: 12px; text-align: center; line-height: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
-.you-marker { background: #1a5fb4; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 4px rgba(26,95,180,.25); }
+.you-marker { background: radial-gradient(circle, var(--accent) 0 28%, #fff 30% 52%, var(--accent) 54%); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.25), 0 1px 4px rgba(0,0,0,.3); }
 
 /* Area dialog */
 dialog { border: 0; border-radius: var(--radius); padding: 0; width: min(560px, 94vw); max-height: 90vh; background: var(--card); color: var(--ink); }
@@ -225,7 +232,7 @@ html.contrast .primary { color: #000; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 
 /* Logo link */
-a.brand:hover .brand-name { text-decoration: underline; }
+a.brand:hover { opacity: .85; }
 
 /* Language picker (sits with the other display tools) */
 .lang-tool { position: relative; padding: 0 .4rem 0 .6rem; gap: .2rem; }

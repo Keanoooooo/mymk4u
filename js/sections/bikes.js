@@ -47,7 +47,7 @@ export default {
         <button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="scooter">🛴 E-scooters</button><button aria-pressed="false" data-k="bike">🚲 E-bikes</button>
       </div>
       <div class="panel"><h2>Map</h2><div id="bikeMap" class="map" role="img" aria-label="Map of Lime scooters and bikes near you"></div>
-        <p class="hint">Blue dot: you. Green: e-scooters. Orange: e-bikes. Showing those within a mile.</p></div>
+        <p class="hint">Yellow target: you. Green: e-scooters. Orange: e-bikes. Showing those within a mile.</p></div>
       <div class="panel"><h2>Nearest to ${esc(ctx.areaName)}</h2><ul class="list" id="bikeList"></ul></div>
       <details class="drop"><summary><span>🚦 Riding an e-scooter: the rules</span></summary><div class="drop-body">
         <ul class="plain">
