@@ -1,6 +1,8 @@
-// Languages for the app's own words. Live text from data sources (road names, stop names,
-// weather descriptions on detail pages) stays in English.
+// Languages for every screen of the app. Text written by data sources (road names, stop names,
+// closure descriptions) stays as published. Detail-page words live in i18n-pages.js.
 // Translations were drafted for the hackathon; ask a native speaker to check them before real use.
+
+import { PAGES } from './i18n-pages.js';
 
 export const LANGS = [
   { code: 'en', name: 'English', voice: 'en-GB' },
@@ -346,11 +348,15 @@ const D = {
   },
 };
 
+for (const k of Object.keys(PAGES)) Object.assign(D[k], PAGES[k]);
+
 let current = 'en';
 try { const s = JSON.parse(localStorage.getItem('mymk4u.lang')); if (D[s]) current = s; } catch { /* default English */ }
 
 export const lang = () => current;
 export const langInfo = () => LANGS.find(l => l.code === current);
+// locale for dates and times: English keeps the UK 12-hour style, the others use their own
+export const locale = () => (current === 'en' ? 'en-GB' : current);
 export function setLang(code) {
   if (!D[code]) return;
   current = code;

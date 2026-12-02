@@ -5,7 +5,8 @@ import { esc, miles, fmtMiles, freshness, makeMap, sourceLine } from '../util.js
 
 const WALK5 = 0.25; // miles: about a 5-minute walk
 const walkMin = m => Math.max(1, Math.round(m * 20));
-const KIND = { scooter: ['🛴', 'E-scooter'], bike: ['🚲', 'E-bike'] };
+const KIND = { scooter: ['🛴', 'kd_scooter'], bike: ['🚲', 'kd_ebike'] };
+const kindLabel = k => [KIND[k][0], t(KIND[k][1])];
 
 function nearby(d, pos, kind) {
   return (d.vehicles || []).filter(v => !kind || v.kind === kind)
@@ -42,41 +43,34 @@ export default {
   render(d, ctx, el) {
     const total = (d.vehicles || []).length;
     el.innerHTML = `
-      <p class="tip">💡 Hire Lime e-scooters and e-bikes in the Lime app. Leave them out of the way: not across pavements, crossings or doorways.</p>
-      <div class="chips" role="group" aria-label="Show">
-        <button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="scooter">🛴 E-scooters</button><button aria-pressed="false" data-k="bike">🚲 E-bikes</button>
+      <p class="tip">💡 ${esc(t('kd_tip'))}</p>
+      <div class="chips" role="group" aria-label="${esc(t('kd_show'))}">
+        <button aria-pressed="true" data-k="">${esc(t('all'))}</button><button aria-pressed="false" data-k="scooter">🛴 ${esc(t('kd_scooters'))}</button><button aria-pressed="false" data-k="bike">🚲 ${esc(t('kd_ebikes'))}</button>
       </div>
-      <div class="panel"><h2>Map</h2><div id="bikeMap" class="map" role="img" aria-label="Map of Lime scooters and bikes near you"></div>
-        <p class="hint">Yellow target: you. Green: e-scooters. Orange: e-bikes. Showing those within a mile.</p></div>
-      <div class="panel"><h2>Nearest to ${esc(ctx.areaName)}</h2><ul class="list" id="bikeList"></ul></div>
-      <details class="drop"><summary><span>🚦 Riding an e-scooter: the rules</span></summary><div class="drop-body">
-        <ul class="plain">
-          <li>Lime asks riders to be 18 or over, and the law needs a full or provisional driving licence.</li>
-          <li>Ride on roads and cycle lanes (including MK's redways), never on pavements.</li>
-          <li>One person per scooter. A helmet is recommended.</li>
-          <li>Only rental scooters like Lime are legal on public roads; privately owned e-scooters are not.</li>
-        </ul></div></details>
-      <details class="drop"><summary><span>🚲 Santander Cycles MK</span></summary><div class="drop-body">
-        <p>${d.docks?.length
-          ? `${d.docks.length} docking stations are reporting right now.`
-          : 'The operator (nextbike) still lists the Santander Cycles MK scheme in its live data, but with no docking stations or bikes, so we can’t show any. If they start reporting again, they will appear here automatically.'}</p>
+      <div class="panel"><h2>${esc(t('map'))}</h2><div id="bikeMap" class="map" role="img" aria-label="${esc(t('kd_mapAria'))}"></div>
+        <p class="hint">${esc(t('kd_mapKey'))}</p></div>
+      <div class="panel"><h2>${esc(ctx.gps ? t('kd_nearestYou') : t('kd_nearest', { area: ctx.areaName }))}</h2><ul class="list" id="bikeList"></ul></div>
+      <details class="drop"><summary><span>🚦 ${esc(t('kd_rulesTitle'))}</span></summary><div class="drop-body">
+        <ul class="plain">${['kd_rule1', 'kd_rule2', 'kd_rule3', 'kd_rule4'].map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></div></details>
+      <details class="drop"><summary><span>🚲 ${esc(t('kd_santTitle'))}</span></summary><div class="drop-body">
+        <p>${esc(d.docks?.length ? t('kd_santOk', { n: d.docks.length }) : t('kd_santNone'))}</p>
       </div></details>
-      ${sourceLine('BT Data Exchange: Lime Scooters - MK', d.sourceTime, `${total} vehicles available across MK`)}`;
+      ${sourceLine('BT Data Exchange: Lime Scooters - MK', d.sourceTime, esc(t('kd_srcNote', { n: total })))}`;
 
     const map = makeMap(el.querySelector('#bikeMap'), ctx.pos, 15);
     const layer = map ? L.layerGroup().addTo(map) : null;
     const draw = kind => {
       const all = nearby(d, ctx.pos, kind);
       el.querySelector('#bikeList').innerHTML = all.slice(0, 8).map(v => {
-        const [ic, word] = KIND[v.kind];
-        return `<li><span class="badge" aria-hidden="true">${ic}</span><span class="grow"><b>${word}</b>, ${fmtMiles(v.dist)} away
-          <span class="meta"><br>About ${walkMin(v.dist)} min walk${v.miles ? ` · battery for about ${v.miles} miles` : ''}</span></span></li>`;
-      }).join('') || '<li>None available nearby right now.</li>';
+        const [ic, word] = kindLabel(v.kind);
+        return `<li><span class="badge" aria-hidden="true">${ic}</span><span class="grow"><b>${esc(word)}</b>, ${esc(t('away', { dist: fmtMiles(v.dist) }))}
+          <span class="meta"><br>${esc(t('kd_walk', { n: walkMin(v.dist) }))}${v.miles ? ` · ${esc(t('kd_battery', { n: Number(v.miles) }))}` : ''}</span></span></li>`;
+      }).join('') || `<li>${esc(t('kd_none'))}</li>`;
       if (layer) {
         layer.clearLayers();
         all.filter(v => v.dist <= 1).forEach(v => L.circleMarker([v.lat, v.lon], {
           radius: 6, weight: 2, color: '#fff', fillColor: v.kind === 'bike' ? '#c25e00' : '#2e7d4f', fillOpacity: 0.95,
-        }).bindPopup(`${KIND[v.kind].join(' ')}<br>${fmtMiles(v.dist)} away${v.miles ? `<br>Battery: about ${v.miles} miles` : ''}`).addTo(layer));
+        }).bindPopup(`${kindLabel(v.kind).map(esc).join(' ')}<br>${esc(t('away', { dist: fmtMiles(v.dist) }))}${v.miles ? `<br>${esc(t('kd_popBattery', { n: Number(v.miles) }))}` : ''}`).addTo(layer));
       }
     };
     draw('');

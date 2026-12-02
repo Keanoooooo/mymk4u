@@ -6,8 +6,8 @@ const when = i => {
   const s = i.start ? new Date(i.start) : null, e = i.end ? new Date(i.end) : null;
   if (!s && !e) return '';
   const sameDay = s && e && (e - s) < 20 * 3600e3;
-  if (sameDay) return `${relDay(s)}, ${time(s)} to ${time(e)}`;
-  return `${s ? dateLong(s) : '?'} to ${e ? dateLong(e) : 'further notice'}`;
+  if (sameDay) return `${relDay(s)}, ${t('tr_range', { from: time(s), to: time(e) })}`;
+  return t('tr_range', { from: s ? dateLong(s) : '?', to: e ? dateLong(e) : t('tr_further') });
 };
 const state = i => {
   const now = Date.now();
@@ -17,6 +17,7 @@ const state = i => {
   return ['Listed', ''];
 };
 const summary = i => i.comment || [i.road, i.where].filter(Boolean).join(': ');
+const STATE_KEY = { 'Happening now': 'tr_now', 'Starts soon': 'tr_soon', Planned: 'tr_planned', Paused: 'tr_paused', Listed: 'tr_listed' };
 
 function sorted(d) {
   const rank = i => ({ 'Happening now': 0, 'Starts soon': 1, Planned: 2, Paused: 3, Listed: 4 }[state(i)[0]]);
@@ -37,7 +38,7 @@ export default {
     return {
       icon: now.length ? '🚧' : '🗓️',
       main: now.length ? t('t_now', { n: now.length }) : t('t_planned', { n: items.length }),
-      sub: lang() !== 'en' ? (top.road || '') : `${top.road || 'Road'} ${top.where && /southbound|northbound|eastbound|westbound/i.test(top.where) ? top.where.match(/(south|north|east|west)bound/i)[0] : ''}, ${when(top)}`.replace(/\s+,/, ','),
+      sub: lang() !== 'en' ? `${top.road || t('tr_road')}, ${when(top)}` : `${top.road || 'Road'} ${top.where && /southbound|northbound|eastbound|westbound/i.test(top.where) ? top.where.match(/(south|north|east|west)bound/i)[0] : ''}, ${when(top)}`.replace(/\s+,/, ','),
       speech: `${now.length} closures happening now and ${items.length - now.length} planned on major roads around Milton Keynes. ${summary(top)}.`,
     };
   },
@@ -57,21 +58,21 @@ export default {
   render(d, ctx, el) {
     const items = sorted(d);
     el.innerHTML = `
-      <p class="tip">💡 ${items.length ? 'Plan around these closures on the motorway and major A-roads.' : 'No closures are listed on the major roads around MK right now.'}</p>
-      <div class="panel"><h2>Map</h2><div id="trafficMap" class="map" role="img" aria-label="Map of road closures"></div></div>
-      <div class="panel"><h2>Closures and roadworks</h2>
+      <p class="tip">💡 ${esc(t(items.length ? 'tr_tipSome' : 'tr_tipNone'))}</p>
+      <div class="panel"><h2>${esc(t('map'))}</h2><div id="trafficMap" class="map" role="img" aria-label="${esc(t('tr_mapAria'))}"></div></div>
+      <div class="panel"><h2>${esc(t('tr_list'))}</h2>
         <ul class="list">${items.map(i => {
           const [w, cls] = state(i);
-          return `<li><span class="grow"><span class="pill ${cls}">${esc(w)}</span> <b>${esc(i.road || '')}</b>
-            <br>${esc(summary(i))}<span class="meta"><br>${esc(when(i))} · ${fmtMiles(miles(ctx.pos, i))} from you</span></span></li>`;
-        }).join('') || '<li>Nothing listed.</li>'}</ul></div>
-      <div class="panel"><h2>What this doesn't cover</h2><p>This covers motorways and major A-roads run by National Highways (M1, A5, A421). Live traffic on MK's grid roads isn't published as open data, so we can't show it reliably.</p></div>
+          return `<li><span class="grow"><span class="pill ${cls}">${esc(t(STATE_KEY[w]))}</span> <b>${esc(i.road || '')}</b>
+            <br>${esc(summary(i))}<span class="meta"><br>${esc(when(i))} · ${esc(t('tr_fromYou', { dist: fmtMiles(miles(ctx.pos, i)) }))}</span></span></li>`;
+        }).join('') || `<li>${esc(t('tr_nothing'))}</li>`}</ul></div>
+      <div class="panel"><h2>${esc(t('tr_coverTitle'))}</h2><p>${esc(t('tr_coverText'))}</p></div>
       ${sourceLine(d.source, d.sourceTime)}`;
     const map = makeMap(el.querySelector('#trafficMap'), ctx.pos, 11);
     if (map) items.forEach(i => {
       const [w] = state(i);
       if (i.line && i.line.length > 1) L.polyline(i.line, { color: w === 'Happening now' ? '#b3261e' : '#b26a00', weight: 7 }).addTo(map);
-      L.marker([i.lat, i.lon], { title: i.road || 'Closure' }).bindPopup(`<b>${esc(w)}</b><br>${esc(summary(i))}<br>${esc(when(i))}`).addTo(map);
+      L.marker([i.lat, i.lon], { title: i.road || 'Closure' }).bindPopup(`<b>${esc(t(STATE_KEY[w]))}</b><br>${esc(summary(i))}<br>${esc(when(i))}`).addTo(map);
     });
     return this.glance(d).speech;
   },
