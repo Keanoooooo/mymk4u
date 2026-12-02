@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Keeps MyMK4U's data fresh. GitHub's own schedule doesn't fire reliably on this repo,
 # so each run loops for ~55 minutes and the workflow then starts the next run itself.
-#   every minute:    live bus positions + delays
-#   every 5 minutes: everything (weather, traffic, bikes, ...) + the stale-feed record
+#   every minute:    weather, live buses + delays, traffic, bikes & scooters
+#   every 5 minutes: the same + checks on the slow lists (EV chargers daily, car parks weekly)
+#                    + the stale-feed record
 set -u
 LOOP_MINUTES="${LOOP_MINUTES:-55}"
-FAST=60      # seconds between bus updates
+FAST=60      # seconds between live updates
 FULL_EVERY=5 # a full refresh every 5th round
 END=$(( $(date +%s) + LOOP_MINUTES * 60 ))
 REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -38,8 +39,8 @@ while :; do
     node scripts/refresh.mjs out full || echo "::warning::full refresh failed"
     msg="Data refresh $(date -u +%FT%TZ)"
   else
-    node scripts/refresh.mjs out buses || echo "::warning::bus refresh failed"
-    msg="Bus refresh $(date -u +%FT%TZ)"
+    node scripts/refresh.mjs out live || echo "::warning::live refresh failed"
+    msg="Live refresh $(date -u +%FT%TZ)"
   fi
   publish "$msg" || echo "::warning::publish failed"
   round=$(( round + 1 ))
