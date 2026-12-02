@@ -1,0 +1,52 @@
+{
+ "dates": [
+  "20261206",
+  "20261207"
+ ],
+ "operators": {
+  "20261206": {
+   "Uno": 36,
+   "FlixBus": 56,
+   "Arriva Beds and Bucks": 288,
+   "National Express": 202,
+   "Stagecoach East": 92,
+   "Stagecoach Midlands": 22,
+   "Red Rose Travel": 19
+  },
+  "20261207": {
+   "Red Rose Travel": 82,
+   "Arriva Beds and Bucks": 762,
+   "Uno": 93,
+   "FlixBus": 46,
+   "Stagecoach Midlands": 55,
+   "National Express": 179,
+   "Stagecoach East": 134,
+   "Z & S Transport": 63,
+   "Marshalls Coaches": 2
+  }
+ },
+ "gaps": [
+  {
+   "operator": "Marshalls Coaches",
+   "trips": {
+    "20261206": 0,
+    "20261207": 2
+   },
+   "reason": "no services marked to run on 20261206",
+   "calendarRanges": [
+    "20261127-20270827"
+   ]
+  },
+  {
+   "operator": "Z & S Transport",
+   "trips": {
+    "20261206": 0,
+    "20261207": 63
+   },
+   "reason": "no services marked to run on 20261206",
+   "calendarRanges": [
+    "20261127-20270827"
+   ]
+  }
+ ]
+}
