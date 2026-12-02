@@ -1,0 +1,13 @@
+{
+ "timestamp": "2026-12-05T19:00:00Z",
+ "uvi": 0,
+ "risk_level": "low",
+ "location": {
+  "latitude": 52.043,
+  "longitude": -0.754
+ },
+ "recommendations": [
+  "Minimal protection required",
+  "Safe to stay outside"
+ ]
+}
