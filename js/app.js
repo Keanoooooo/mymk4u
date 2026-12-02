@@ -416,5 +416,26 @@ areaLabel();
 renderTiles();
 loadData('neighbourhoods.json').then(d => { state.areas = d.neighbourhoods || []; if (!state.area) openAreas(); }).catch(() => { if (!state.area) openAreas(); });
 loadAll().then(route);
-// refresh every 5 minutes while open
-setInterval(() => { if (!document.hidden) { SECTIONS.forEach(s => delete state.data[s.id]); loadAll(); } }, 5 * 60000);
+// live sections refresh every minute while the app is open; car parks and EV chargers hourly
+const LIVE_SECTIONS = ['weather', 'buses', 'traffic', 'bikes'];
+const stamp = id => { const d = state.data[id]; try { return d && !(d instanceof Error) ? String(byId[id].status(d).time) : ''; } catch { return ''; } };
+let ticks = 0;
+setInterval(async () => {
+  if (document.hidden) return;
+  ticks++;
+  const ids = ticks % 60 === 0 ? SECTIONS.map(s => s.id) : LIVE_SECTIONS;
+  const open = location.hash.slice(2), before = stamp(open);
+  ids.forEach(id => delete state.data[id]);
+  await Promise.all(ids.map(id => load(byId[id])));
+  // redraw an open page only when its data actually changed, and never while someone is typing
+  if (ids.includes(open) && stamp(open) !== before && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+    const y = window.scrollY; route(); window.scrollTo(0, y);
+  }
+}, 60000);
+// coming back to the app after a while: refresh straight away
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.data.buses && !(state.data.buses instanceof Error)) {
+    const t0 = Date.parse(state.data.buses.fetchedAt || 0);
+    if (Date.now() - t0 > 90000) { LIVE_SECTIONS.forEach(id => delete state.data[id]); loadAll(); }
+  }
+});

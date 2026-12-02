@@ -89,8 +89,10 @@ async function weather() {
   ]);
   const v = p => (p.status === 'fulfilled' ? p.value : null);
   // Hourly forecast: the Data Exchange feed is 3-hourly, so hourly steps come from Open-Meteo (free, no key).
-  let hourly = null;
-  try {
+  // Open-Meteo only changes its forecast about once an hour, so ask it at most every 15 minutes.
+  const prevHourly = (await readJson('weather.json'))?.hourly;
+  let hourly = prevHourly && now - Date.parse(prevHourly.fetchedAt) < 15 * 60000 ? prevHourly : null;
+  if (!hourly) try {
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRE.lat}&longitude=${CENTRE.lon}` +
       '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,is_day' +
       '&timezone=GMT&forecast_days=2&wind_speed_unit=ms';
@@ -474,13 +476,21 @@ async function neighbourhoods() {
 
 // ---------- run ----------
 await fs.mkdir(RAW, { recursive: true });
-const results = [];
-results.push(await source('weather.json', { maxAgeMin: 120 }, weather));
-results.push(await source('buses.json', { maxAgeMin: 15 }, buses));
+// "live" mode (every minute): weather, buses, traffic, bikes & scooters, fetched side by side.
+// "full" mode (every 5 minutes): the same, plus the slow-changing lists and the stale-feed record.
+const MODE = process.argv[3] || 'full';
 await fs.mkdir(path.join(OUT, 'bus'), { recursive: true });
-results.push(await source('bus/live.json', { maxAgeMin: 15 }, busLive));
-results.push(await source('traffic.json', { maxAgeMin: 60 }, traffic));
-results.push(await source('bikes.json', { maxAgeMin: 15 }, bikes));
+const results = (await Promise.all([
+  source('weather.json', { maxAgeMin: 120 }, weather),
+  (async () => [await source('buses.json', { maxAgeMin: 15 }, buses), await source('bus/live.json', { maxAgeMin: 15 }, busLive)])(),
+  source('traffic.json', { maxAgeMin: 60 }, traffic),
+  source('bikes.json', { maxAgeMin: 15 }, bikes),
+])).flat();
+if (MODE === 'live') {
+  log('live done', results.filter(r => r.ok).length + '/' + results.length, 'ok', `${((Date.now() - now) / 1000).toFixed(1)}s`);
+  process.exit(0);
+}
+// Car parks and EV chargers rarely change: chargers are re-checked once a day, car parks once a week.
 if (await isStale('chargers.json', 24 * 60)) results.push(await source('chargers.json', { maxAgeMin: 7 * 24 * 60 }, chargers));
 if (await isStale('carparks.json', 7 * 24 * 60)) results.push(await source('carparks.json', { maxAgeMin: 60 * 24 * 60 }, carParks));
 if (await isStale('neighbourhoods.json', 30 * 24 * 60)) results.push(await source('neighbourhoods.json', { maxAgeMin: 365 * 24 * 60 }, neighbourhoods));

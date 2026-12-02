@@ -6,11 +6,33 @@ const tr = t; // `t` is shadowed by a local name in freshness()
 export const DATA_BASE = 'https://raw.githubusercontent.com/Keanoooooo/mymk4u/data/';
 
 const cache = new Map();
+// Files that change every minute or so. GitHub's file server caches by branch name for
+// 5 minutes, so these are loaded from the exact latest version (by commit id) instead,
+// which is never stale. Everything else changes at most daily and uses the branch URL.
+const LIVE = new Set(['buses.json', 'bus/live.json', 'weather.json', 'traffic.json', 'bikes.json', 'status.json']);
+const RAW = 'https://raw.githubusercontent.com/Keanoooooo/mymk4u/';
+let latest = { sha: null, at: 0, pending: null };
+async function latestSha() {
+  if (latest.sha && Date.now() - latest.at < 45000) return latest.sha;
+  if (!latest.pending) {
+    // ETag revalidation (no-cache) means repeat checks usually come back "not modified",
+    // which doesn't count towards GitHub's 60-requests-an-hour limit per network.
+    latest.pending = fetch('https://api.github.com/repos/Keanoooooo/mymk4u/commits/data',
+      { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-cache' })
+      .then(r => (r.ok ? r.text() : null))
+      .then(sha => { if (sha && /^[0-9a-f]{40}$/.test(sha.trim())) latest = { sha: sha.trim(), at: Date.now(), pending: null }; else latest.pending = null; return latest.sha; })
+      .catch(() => { latest.pending = null; return latest.sha; });
+  }
+  return latest.pending;
+}
+
 export async function loadData(file) {
-  // Bust the CDN cache roughly once a minute so fresh files come through.
-  const url = `${DATA_BASE}${file}?t=${Math.floor(Date.now() / 60000)}`;
+  let url;
+  const sha = LIVE.has(file) ? await latestSha() : null;
+  // with a commit id the file never changes, so it can be cached; otherwise bust the cache once a minute
+  url = sha ? `${RAW}${sha}/${file}` : `${DATA_BASE}${file}?t=${Math.floor(Date.now() / 60000)}`;
   if (cache.has(url)) return cache.get(url);
-  const p = fetch(url, { cache: 'no-store' }).then(r => {
+  const p = fetch(url, { cache: sha ? 'default' : 'no-store' }).then(r => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   });
