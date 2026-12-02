@@ -1,0 +1,34 @@
+{
+ "timestamp": 1796205172,
+ "location": {
+  "name": "Milton Keynes",
+  "country": "GB",
+  "lat": 52.043,
+  "lon": -0.754
+ },
+ "temp": 12.62,
+ "feels_like": 12.1,
+ "temp_min": 12.21,
+ "temp_max": 12.97,
+ "pressure": 1020,
+ "humidity": 83,
+ "sea_level": 1020,
+ "grnd_level": 1008,
+ "visibility": 5000,
+ "wind": {
+  "speed": 5.66,
+  "deg": 200,
+  "gust": null
+ },
+ "clouds": 75,
+ "rain_1h": null,
+ "snow_1h": null,
+ "weather": {
+  "id": 803,
+  "main": "Clouds",
+  "description": "broken clouds",
+  "icon": "04d"
+ },
+ "sunrise": 1796197811,
+ "sunset": 1796226896
+}

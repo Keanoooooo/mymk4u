@@ -1,0 +1,1057 @@
+[
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 200,
+      "Title": "Submission Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:58:00Z",
+    "ID": 53010,
+    "UUID": "E23574F5-5BDD-4414-8906-E78D952FC584",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "1429,2041,2082",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 53356,
+      "Title": "Exchange House",
+      "AddressLine1": "450 Midsummer Boulevard",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 2EA",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.03997,
+      "Longitude": -0.760071,
+      "RelatedURL": "http://www.chargemasterplc.com",
+      "Distance": 0.08374770578476949,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 66038,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "IsFastChargeCapable": false,
+          "ID": 2,
+          "Title": "Level 2 : Medium (Over 2kW)"
+        },
+        "Amps": 32,
+        "Voltage": 230,
+        "PowerKW": 7,
+        "CurrentTypeID": 10,
+        "CurrentType": {
+          "Description": "Alternating Current - Single Phase",
+          "ID": 10,
+          "Title": "AC (Single-Phase)"
+        },
+        "Quantity": 6
+      }
+    ],
+    "NumberOfPoints": 6,
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-04-03T16:58:00Z",
+    "DataQualityLevel": 1,
+    "DateCreated": "2015-09-17T08:17:00Z",
+    "SubmissionStatusTypeID": 200
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 200,
+      "Title": "Submission Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:59:00Z",
+    "ID": 5751,
+    "UUID": "271FFF27-FFEA-4C3A-A73E-6D2139370234",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "2617,2626,2631",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 5673,
+      "Title": "Saxon Gate Car Park",
+      "AddressLine1": "Silbury Boulevard",
+      "Town": "Milton Keynes",
+      "StateOrProvince": "Buckinghamshire",
+      "Postcode": "MK9 3PD",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.042065,
+      "Longitude": -0.760438,
+      "Distance": 0.17769854960168702,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 500,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "IsFastChargeCapable": false,
+          "ID": 2,
+          "Title": "Level 2 : Medium (Over 2kW)"
+        },
+        "Amps": 32,
+        "Voltage": 230,
+        "PowerKW": 7,
+        "CurrentTypeID": 10,
+        "CurrentType": {
+          "Description": "Alternating Current - Single Phase",
+          "ID": 10,
+          "Title": "AC (Single-Phase)"
+        },
+        "Quantity": 6
+      }
+    ],
+    "NumberOfPoints": 6,
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-04-03T16:59:00Z",
+    "DataQualityLevel": 1,
+    "DateCreated": "2011-09-12T11:40:00Z",
+    "SubmissionStatusTypeID": 200
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 200,
+      "Title": "Submission Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:56:00Z",
+    "ID": 113316,
+    "UUID": "D090134C-2737-4129-9B61-36C3AD9C72E3",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "11344,11345,11346,11347,11348,11349",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 113662,
+      "Title": "Intu Milton Keynes",
+      "AddressLine1": "Intu Milton Keynes",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 3GB",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.041122,
+      "Longitude": -0.756753,
+      "Distance": 0.19012104846733702,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 159553,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "IsFastChargeCapable": false,
+          "ID": 2,
+          "Title": "Level 2 : Medium (Over 2kW)"
+        },
+        "Amps": 32,
+        "Voltage": 230,
+        "PowerKW": 7,
+        "CurrentTypeID": 10,
+        "CurrentType": {
+          "Description": "Alternating Current - Single Phase",
+          "ID": 10,
+          "Title": "AC (Single-Phase)"
+        },
+        "Quantity": 12
+      }
+    ],
+    "NumberOfPoints": 12,
+    "GeneralComments": "Unit located on Level 2.",
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-04-03T16:56:00Z",
+    "DataQualityLevel": 1,
+    "DateCreated": "2018-12-01T06:13:00Z",
+    "SubmissionStatusTypeID": 200
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 200,
+      "Title": "Submission Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-08-23T10:16:00Z",
+    "ID": 94598,
+    "UUID": "2312D088-FB73-42E6-A55D-CB549CCF0473",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "22021,22035",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.79/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 94944,
+      "Title": "300 Saxon Gate",
+      "AddressLine1": "300 Saxon Gate",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 2ES",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.041721,
+      "Longitude": -0.7615,
+      "Distance": 0.1901768034378889,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 133746,
+        "ConnectionTypeID": 2,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-3 Configuration AA",
+          "ID": 2,
+          "Title": "CHAdeMO"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 3,
+        "Level": {
+          "Comments": "40KW and Higher",
+          "IsFastChargeCapable": true,
+          "ID": 3,
+          "Title": "Level 3:  High (Over 40kW)"
+        },
+        "PowerKW": 50,
+        "CurrentTypeID": 30,
+        "CurrentType": {
+          "Description": "Direct Current",
+          "ID": 30,
+          "Title": "DC"
+        },
+        "Quantity": 2
+      },
+      {
+        "ID": 133747,
+        "ConnectionTypeID": 33,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-3 Configuration FF",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 33,
+          "Title": "CCS (Type 2)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 3,
+        "Level": {
+          "Comments": "40KW and Higher",
+          "IsFastChargeCapable": true,
+          "ID": 3,
+          "Title": "Level 3:  High (Over 40kW)"
+        },
+        "PowerKW": 50,
+        "CurrentTypeID": 30,
+        "CurrentType": {
+          "Description": "Direct Current",
+          "ID": 30,
+          "Title": "DC"
+        },
+        "Quantity": 2
+      },
+      {
+        "ID": 133748,
+        "ConnectionTypeID": 1036,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 1036,
+          "Title": "Type 2 (Tethered Connector) "
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 3,
+        "Level": {
+          "Comments": "40KW and Higher",
+          "IsFastChargeCapable": true,
+          "ID": 3,
+          "Title": "Level 3:  High (Over 40kW)"
+        },
+        "PowerKW": 43,
+        "CurrentTypeID": 20,
+        "CurrentType": {
+          "Description": "Alternating Current - Three Phase",
+          "ID": 20,
+          "Title": "AC (Three-Phase)"
+        },
+        "Quantity": 2
+      }
+    ],
+    "NumberOfPoints": 2,
+    "GeneralComments": "Opposite Cornerstone Church",
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-08-23T10:16:00Z",
+    "DataQualityLevel": 1,
+    "DateCreated": "2017-10-21T05:14:00Z",
+    "SubmissionStatusTypeID": 200
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 200,
+      "Title": "Submission Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:59:00Z",
+    "ID": 117655,
+    "UUID": "D04F1C21-EBE6-4446-842B-22802A98F507",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "265,276",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 118001,
+      "Title": "Avebury Boulevard (outside Debenhams)",
+      "AddressLine1": "Avebury Boulevard (outside Debenhams)",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 3DH",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.0396,
+      "Longitude": -0.756951,
+      "Distance": 0.20105238333177894,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 166440,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "IsFastChargeCapable": false,
+          "ID": 2,
+          "Title": "Level 2 : Medium (Over 2kW)"
+        },
+        "Amps": 32,
+        "Voltage": 230,
+        "PowerKW": 7,
+        "CurrentTypeID": 10,
+        "CurrentType": {
+          "Description": "Alternating Current - Single Phase",
+          "ID": 10,
+          "Title": "AC (Single-Phase)"
+        },
+        "Quantity": 4
+      }
+    ],
+    "NumberOfPoints": 4,
+    "GeneralComments": "Outside Debenhams",
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-04-03T16:59:00Z",
+    "DataQualityLevel": 1,
+    "DateCreated": "2019-02-21T06:15:00Z",
+    "SubmissionStatusTypeID": 200
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 100,
+      "Title": "Imported and Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:58:00Z",
+    "ID": 52969,
+    "UUID": "5E658242-E4D4-45BE-9006-FDF42ADBC6F4",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "2063",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 53315,
+      "Title": "500 Silbury Boulevard( Outside Connells )",
+      "AddressLine1": "500 Silbury Boulevard",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 2AD",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.041805,
+      "Longitude": -0.761726,
+      "AccessComments": "Outside Connells",
+      "RelatedURL": "http://www.chargemasterplc.com",
+      "Distance": 0.2079956461636284,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 65976,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "IsFastChargeCapable": false,
+          "ID": 2,
+          "Title": "Level 2 : Medium (Over 2kW)"
+        },
+        "Amps": 32,
+        "Voltage": 230,
+        "PowerKW": 7,
+        "CurrentTypeID": 10,
+        "CurrentType": {
+          "Description": "Alternating Current - Single Phase",
+          "ID": 10,
+          "Title": "AC (Single-Phase)"
+        },
+        "Quantity": 2
+      },
+      {
+        "ID": 109065,
+        "ConnectionTypeID": 1036,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 1036,
+          "Title": "Type 2 (Tethered Connector) "
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 3,
+        "Level": {
+          "Comments": "40KW and Higher",
+          "IsFastChargeCapable": true,
+          "ID": 3,
+          "Title": "Level 3:  High (Over 40kW)"
+        },
+        "PowerKW": 43,
+        "CurrentTypeID": 20,
+        "CurrentType": {
+          "Description": "Alternating Current - Three Phase",
+          "ID": 20,
+          "Title": "AC (Three-Phase)"
+        },
+        "Quantity": 2
+      },
+      {
+        "ID": 109066,
+        "ConnectionTypeID": 2,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-3 Configuration AA",
+          "ID": 2,
+          "Title": "CHAdeMO"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 3,
+        "Level": {
+          "Comments": "40KW and Higher",
+          "IsFastChargeCapable": true,
+          "ID": 3,
+          "Title": "Level 3:  High (Over 40kW)"
+        },
+        "PowerKW": 50,
+        "CurrentTypeID": 30,
+        "CurrentType": {
+          "Description": "Direct Current",
+          "ID": 30,
+          "Title": "DC"
+        },
+        "Quantity": 2
+      },
+      {
+        "ID": 109067,
+        "ConnectionTypeID": 33,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-3 Configuration FF",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 33,
+          "Title": "CCS (Type 2)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 3,
+        "Level": {
+          "Comments": "40KW and Higher",
+          "IsFastChargeCapable": true,
+          "ID": 3,
+          "Title": "Level 3:  High (Over 40kW)"
+        },
+        "PowerKW": 50,
+        "CurrentTypeID": 30,
+        "CurrentType": {
+          "Description": "Direct Current",
+          "ID": 30,
+          "Title": "DC"
+        },
+        "Quantity": 2
+      }
+    ],
+    "NumberOfPoints": 6,
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-04-03T16:58:00Z",
+    "DataQualityLevel": 1,
+    "DateCreated": "2015-09-15T15:45:00Z",
+    "SubmissionStatusTypeID": 100
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 100,
+      "Title": "Imported and Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:59:00Z",
+    "ID": 22678,
+    "UUID": "64E139E2-9A99-40E1-9EC2-BDCA46ADEF14",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "2091,2114",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 23023,
+      "Title": "Virgin Money 502 Silbury Boulevard",
+      "AddressLine1": "502 Silbury Boulevard",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 2AD",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.042606,
+      "Longitude": -0.759707,
+      "RelatedURL": "http://www.chargemasterplc.com",
+      "Distance": 0.22404311612400485,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 24359,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "IsFastChargeCapable": false,
+          "ID": 2,
+          "Title": "Level 2 : Medium (Over 2kW)"
+        },
+        "Amps": 32,
+        "Voltage": 230,
+        "PowerKW": 7,
+        "CurrentTypeID": 10,
+        "CurrentType": {
+          "Description": "Alternating Current - Single Phase",
+          "ID": 10,
+          "Title": "AC (Single-Phase)"
+        },
+        "Quantity": 4
+      }
+    ],
+    "NumberOfPoints": 4,
+    "StatusTypeID": 50,
+    "DateLastStatusUpdate": "2023-04-03T16:59:00Z",
+    "MetadataValues": [
+      {
+        "ID": 665,
+        "MetadataFieldID": 4,
+        "ItemValue": "Contains public sector information licensed under the Open Government Licence v2.0. http://www.nationalarchives.gov.uk/doc/open-government-licence/version/2/"
+      }
+    ],
+    "DataQualityLevel": 1,
+    "DateCreated": "2014-03-22T08:41:00Z",
+    "SubmissionStatusTypeID": 100
+  },
+  {
+    "DataProvider": {
+      "WebsiteURL": "http://openchargemap.org",
+      "DataProviderStatusType": {
+        "IsProviderEnabled": true,
+        "ID": 1,
+        "Title": "Manual Data Entry"
+      },
+      "IsRestrictedEdit": false,
+      "IsOpenDataLicensed": true,
+      "IsApprovedImport": true,
+      "License": "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "ID": 1,
+      "Title": "Open Charge Map Contributors"
+    },
+    "OperatorInfo": {
+      "WebsiteURL": "https://www.bppulse.co.uk/",
+      "Comments": "Formerly known as Polar Network, or BP Chargemaster",
+      "PhonePrimaryContact": "01582 400331",
+      "IsPrivateIndividual": false,
+      "IsRestrictedEdit": false,
+      "ID": 32,
+      "Title": "BP Pulse (UK)"
+    },
+    "UsageType": {
+      "IsPayAtLocation": false,
+      "IsMembershipRequired": true,
+      "IsAccessKeyRequired": true,
+      "ID": 4,
+      "Title": "Public - Membership Required"
+    },
+    "StatusType": {
+      "IsOperational": true,
+      "IsUserSelectable": true,
+      "ID": 50,
+      "Title": "Operational"
+    },
+    "SubmissionStatus": {
+      "IsLive": true,
+      "ID": 200,
+      "Title": "Submission Published"
+    },
+    "IsRecentlyVerified": false,
+    "DateLastVerified": "2023-04-03T16:59:00Z",
+    "ID": 117657,
+    "UUID": "BF6D83ED-3482-4D26-9917-BA396CB8E395",
+    "DataProviderID": 1,
+    "OperatorID": 32,
+    "OperatorsReference": "2628,2629",
+    "UsageTypeID": 4,
+    "UsageCost": "\u00A30.59/kWh; other tariffs available",
+    "AddressInfo": {
+      "ID": 118003,
+      "Title": "551 Avebury Boulevard",
+      "AddressLine1": "551 Avebury Boulevard",
+      "Town": "Milton Keynes",
+      "Postcode": "MK9 3DR",
+      "CountryID": 1,
+      "Country": {
+        "ISOCode": "GB",
+        "ContinentCode": "EU",
+        "ID": 1,
+        "Title": "United Kingdom"
+      },
+      "Latitude": 52.040016,
+      "Longitude": -0.755979,
+      "Distance": 0.24282930336602726,
+      "DistanceUnit": 1
+    },
+    "Connections": [
+      {
+        "ID": 166442,
+        "ConnectionTypeID": 25,
+        "ConnectionType": {
+          "FormalName": "IEC 62196-2 Type 2",
+          "IsDiscontinued": false,
+          "IsObsolete": false,
+          "ID": 25,
+          "Title": "Type 2 (Socket Only)"
+        },
+        "StatusTypeID": 50,
+        "StatusType": {
+          "IsOperational": true,
+          "IsUserSelectable": true,
+          "ID": 50,
+          "Title": "Operational"
+        },
+        "LevelID": 2,
+        "Level": {
+          "Comments": "Over 2 kW, usually non-domestic socket type",
+          "I
